@@ -46,9 +46,24 @@
     ? esito('presto.', 'la lista apre martedì. 😈')
     : esito('lista chiusa.', 'ci vediamo alla prossima. 😈'));
 
+  // serata finita, lista chiusa: la pagina diventa "lasciaci i tuoi dati, ti avvisiamo noi per la prossima"
+  let prossima = false;
+  const modoProssima = (si) => {
+    prossima = si;
+    document.getElementById('titolo').textContent = si ? 'la prossima volta' : 'guest list';
+    document.getElementById('intro').textContent = si ? 'la serata è finita. lasciaci i tuoi dati: appena apriamo la lista della prossima ti avvisiamo noi.'
+      : 'richiedi il tuo accesso ed attendi il tuo invito personale al nostro party.';
+    document.getElementById('l-prossime').hidden = si;
+    document.getElementById('avviso-invito').textContent = si ? 'niente panico: ti scriviamo noi, per sms o mail. controlla anche nello spam. 😈'
+      : 'niente panico se non lo vedi: l\'invito può finire nello spam. arriva per sms o mail. 😈';
+    btn.textContent = si ? 'avvisami.' : 'richiedi accesso.';
+  };
+  if (new URLSearchParams(location.search).has('prossima')) modoProssima(true);    // dal tasto della home: niente lampeggio
+
   // lista aperta?
   zcApi({ azione: 'lista' }).then((r) => {
-    if (r.ok && r.aperta === false) chiusa();
+    if (r.ok && r.aperta === false) modoProssima(true);
+    else if (r.ok && r.aperta === true && prossima) modoProssima(false);
     if (r.errore === 'non_attivo') esito('presto.', 'la lista apre a breve.');
   });
 
@@ -65,6 +80,7 @@
       sito: f.sito.value,
       informativa: f.informativa.checked,
       prossime: f.prossime.checked,
+      prossima,
       fonte,
     };
     if (!valida(d)) return;
@@ -75,7 +91,9 @@
     }
     btn.disabled = true; btn.textContent = 'un attimo…';
     const r = await zcApi(d);
-    btn.disabled = false; btn.textContent = 'richiedi accesso.';
+    btn.disabled = false; btn.textContent = prossima ? 'avvisami.' : 'richiedi accesso.';
+    if (r.ok && r.gia && prossima) return esito('ci sei già.', 'ti avvisiamo noi appena apre la lista della prossima serata. 😈');
+    if (r.ok && prossima) return esito('ci sei.', 'ti avvisiamo noi appena apre la lista della prossima serata. 😈');
     if (r.ok && r.gia) return esito('sei già in lista.', 'niente panico se non lo vedi: l\'invito può finire nello spam. arriva per sms o mail. 😈');
     if (r.ok) return esito('sei in lista.', 'niente panico se non lo vedi: l\'invito può finire nello spam. arriva per sms o mail. 😈');
     const msg = {

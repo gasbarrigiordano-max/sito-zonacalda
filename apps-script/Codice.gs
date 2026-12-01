@@ -153,7 +153,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-29a';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-29b';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -165,7 +165,9 @@ function out_(obj) {
 
 // ---------------------------------------------------------------- lista d'attesa
 function iscrivi_(r) {
-  if (!listaAperta_()) return { ok: false, errore: 'chiusa' };
+  // lista chiusa (serata finita): chi lascia i dati "per la prossima volta" si salva lo stesso, già pronto per quando riapre
+  const perProssima = !listaAperta_();
+  if (perProssima && r.prossima !== true) return { ok: false, errore: 'chiusa' };
   if (r.sito) return { ok: true };                       // campo trappola per i bot: fingiamo che sia andata
 
   const nome = pulisci_(r.nome, 60), cognome = pulisci_(r.cognome, 60);
@@ -182,7 +184,8 @@ function iscrivi_(r) {
   if (r.informativa !== true) return { ok: false, errore: 'informativa' };
 
   // dai 21 anni si può chiedere: chi ha meno di 23 viene segnato nelle note, poi decide l'organizzatore
-  const eta = eta_(nascita, SERATA.dataISO);
+  const alGiorno = perProssima ? Utilities.formatDate(new Date(), 'Europe/Rome', 'yyyy-MM-dd') : SERATA.dataISO;   // per la prossima serata (data ancora ignota) l'età è quella di oggi
+  const eta = eta_(nascita, alGiorno);
   if (!(eta >= 0) || eta > 99) return { ok: false, errore: 'nascita' };
   if (eta < SERATA.etaIscrizione) return { ok: false, errore: 'eta' };      // chi è più giovane non viene salvato
 
@@ -203,9 +206,10 @@ function iscrivi_(r) {
   riga[C.telefono] = "'" + telefono;        // e tiene il + del prefisso
   riga[C.instagram] = instagram ? '@' + instagram : '';
   riga[C.fonte] = fonte;
-  riga[C.prossime_serate] = r.prossime === true ? 'sì' : 'no';
+  riga[C.prossime_serate] = r.prossime === true || perProssima ? 'sì' : 'no';
   riga[C.stato] = 'in lista';
   if (eta < SERATA.etaMinima) riga[C.note] = 'meno di ' + SERATA.etaMinima + ' anni (' + eta + ')';
+  if (perProssima) riga[C.note] = aggiungiNota_(riga[C.note], 'iscritto a lista chiusa: per la prossima serata');
   sh.appendRow(riga);
   accodaDoppioni_('lista', nome, cognome, telefono, email);
   accoda_('lista', (nome + ' ' + cognome).toLowerCase() + ', ' + eta + ' anni' + (eta < SERATA.etaMinima ? ' (meno di ' + SERATA.etaMinima + ')' : ''),
