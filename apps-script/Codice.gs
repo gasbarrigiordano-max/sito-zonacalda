@@ -153,7 +153,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-28w';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-29a';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -966,7 +966,8 @@ function fineSerata() {
   const testo = numeri.filter((r) => r[0]).map((r) => (r[1] === '' ? '\n' + r[0] : r[0] + ': ' + r[1])).join('\n');
   if (telegramAttivo_()) tg_('😈 ' + testo);
   const r = ui.prompt('Riepilogo salvato nella scheda "' + FOGLIO_RIEPILOGO + '"' + (telegramAttivo_() ? ' e mandato su Telegram' : '') + '.',
-    'Ora cancello TUTTI i dati delle persone: schede iscritti, backstage e staff (restano solo le intestazioni), compreso chi voleva le prossime serate.\n' +
+    'Ora cancello TUTTI i dati delle persone: schede iscritti e backstage (restano solo le intestazioni), compreso chi voleva le prossime serate.\n' +
+    'La scheda staff NON si cancella: restano i nomi (e le note), tutti rimessi su "abilitato" per la prossima serata; si toglie solo ciò che riguarda questa serata (numero, pass, ingresso).\n' +
     'Non si può annullare (resta solo la cronologia versioni del foglio).\n\nPer confermare scrivi CANCELLA:', ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK || String(r.getResponseText()).trim().toUpperCase() !== 'CANCELLA') {
     ui.alert('Niente cancellato. Il riepilogo è nella scheda "' + FOGLIO_RIEPILOGO + '".'); return;
@@ -974,16 +975,29 @@ function fineSerata() {
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
     let n = 0;
-    [foglio_(), foglioBk_(), foglioStaff_()].forEach((f) => {
+    [foglio_(), foglioBk_()].forEach((f) => {
       if (!f) return;
       const righe = f.getLastRow() - 1;
       if (righe > 0) { f.getRange(2, 1, righe, f.getMaxColumns()).clearContent(); n += righe; }
     });
+    // lo staff è sempre lo stesso: restano nome, cognome e note; chi non è escluso torna "abilitato" e si registra di nuovo per la prossima serata
+    const stf = foglioStaff_();
+    let staffRimessi = 0;
+    if (stf && stf.getLastRow() > 1) {
+      const k = stf.getLastRow() - 1;
+      const v = stf.getRange(2, 1, k, COL_STAFF.length).getValues();
+      v.forEach((riga) => {
+        if (riga[CS.stato] !== 'escluso' && (riga[CS.nome] || riga[CS.cognome])) riga[CS.stato] = 'abilitato';
+        ['telefono', 'registrato_il', 'entrato_il', 'id', 'token', 'wa_inviato'].forEach((c) => { riga[CS[c]] = ''; });
+        staffRimessi++;
+      });
+      stf.getRange(2, 1, k, COL_STAFF.length).setValues(v);
+    }
     const props = PropertiesService.getScriptProperties();
     props.setProperty('LISTA', 'chiusa'); props.setProperty('STAFF_DENTRO', '0');
     props.getKeys().filter((k) => k.indexOf('NOTIF_') === 0).forEach((k) => props.deleteProperty(k));
     try { CacheService.getScriptCache().remove('porta_novita'); } catch (err) { /* niente */ }
-    ui.alert('Fatto: cancellate ' + n + ' righe (iscritti, backstage e staff). Lista chiusa, contatori azzerati.\n\n' +
+    ui.alert('Fatto: cancellate ' + n + ' righe (iscritti e backstage). Staff conservato: ' + staffRimessi + ' persone rimesse su "abilitato". Lista chiusa, contatori azzerati.\n\n' +
       'Nota: la cronologia versioni di questo foglio conserva ancora le versioni vecchie.');
   } finally { lock.releaseLock(); }
 }
