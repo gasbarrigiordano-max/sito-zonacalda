@@ -153,7 +153,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-29b';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-29c';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -166,8 +166,9 @@ function out_(obj) {
 // ---------------------------------------------------------------- lista d'attesa
 function iscrivi_(r) {
   // lista chiusa (serata finita): chi lascia i dati "per la prossima volta" si salva lo stesso, già pronto per quando riapre
-  const perProssima = !listaAperta_();
-  if (perProssima && r.prossima !== true) return { ok: false, errore: 'chiusa' };
+  const aperta = listaAperta_();
+  if (!aperta && r.prossima !== true) return { ok: false, errore: 'chiusa' };
+  const perProssima = r.prossima === true || !aperta;      // dal tasto "vuoi esserci la prossima volta?" vale sempre come "prossima serata", anche se la lista è ancora aperta
   if (r.sito) return { ok: true };                       // campo trappola per i bot: fingiamo che sia andata
 
   const nome = pulisci_(r.nome, 60), cognome = pulisci_(r.cognome, 60);
@@ -209,7 +210,7 @@ function iscrivi_(r) {
   riga[C.prossime_serate] = r.prossime === true || perProssima ? 'sì' : 'no';
   riga[C.stato] = 'in lista';
   if (eta < SERATA.etaMinima) riga[C.note] = 'meno di ' + SERATA.etaMinima + ' anni (' + eta + ')';
-  if (perProssima) riga[C.note] = aggiungiNota_(riga[C.note], 'iscritto a lista chiusa: per la prossima serata');
+  if (perProssima) riga[C.note] = aggiungiNota_(riga[C.note], 'iscritto per la prossima serata (dal sito, "vuoi esserci la prossima volta?")');
   sh.appendRow(riga);
   accodaDoppioni_('lista', nome, cognome, telefono, email);
   accoda_('lista', (nome + ' ' + cognome).toLowerCase() + ', ' + eta + ' anni' + (eta < SERATA.etaMinima ? ' (meno di ' + SERATA.etaMinima + ')' : ''),

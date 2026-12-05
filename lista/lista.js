@@ -58,12 +58,12 @@
       : 'niente panico se non lo vedi: l\'invito può finire nello spam. arriva per sms o mail. 😈';
     btn.textContent = si ? 'avvisami.' : 'richiedi accesso.';
   };
-  if (new URLSearchParams(location.search).has('prossima')) modoProssima(true);    // dal tasto della home: niente lampeggio
+  const dalTasto = new URLSearchParams(location.search).has('prossima');           // dal tasto della home: sempre "prossima volta", anche se la lista fosse ancora aperta
+  if (dalTasto) modoProssima(true);
 
   // lista aperta?
   zcApi({ azione: 'lista' }).then((r) => {
     if (r.ok && r.aperta === false) modoProssima(true);
-    else if (r.ok && r.aperta === true && prossima) modoProssima(false);
     if (r.errore === 'non_attivo') esito('presto.', 'la lista apre a breve.');
   });
 
