@@ -55,7 +55,7 @@
       : 'richiedi il tuo accesso ed attendi il tuo invito personale al nostro party.';
     document.getElementById('l-prossime').hidden = si;
     document.getElementById('avviso-invito').textContent = si ? 'niente panico: ti scriviamo noi, per sms o mail. controlla anche nello spam. 😈'
-      : 'niente panico se non lo vedi: l\'invito può finire nello spam. arriva per sms o mail. 😈';
+      : 'la richiesta non è un invito: se verrai invitato, l\'invito personale arriva per sms o mail (controlla anche nello spam). 😈';
     btn.textContent = si ? 'avvisami.' : 'richiedi accesso.';
   };
   const dalTasto = new URLSearchParams(location.search).has('prossima');           // dal tasto della home: sempre "prossima volta", anche se la lista fosse ancora aperta
@@ -94,8 +94,9 @@
     btn.disabled = false; btn.textContent = prossima ? 'avvisami.' : 'richiedi accesso.';
     if (r.ok && r.gia && prossima) return esito('ci sei già.', 'ti avvisiamo noi appena apre la lista della prossima serata. 😈');
     if (r.ok && prossima) return esito('ci sei.', 'ti avvisiamo noi appena apre la lista della prossima serata. 😈');
-    if (r.ok && r.gia) return esito('sei già in lista.', 'niente panico se non lo vedi: l\'invito può finire nello spam. arriva per sms o mail. 😈');
-    if (r.ok) return esito('sei in lista.', 'niente panico se non lo vedi: l\'invito può finire nello spam. arriva per sms o mail. 😈');
+    const NOTA = 'questa è solo la richiesta, non l\'invito. se verrai invitato, l\'invito personale arriva per sms o mail (controlla anche nello spam). senza invito, niente accesso. 😈';
+    if (r.ok && r.gia) return esito('richiesta già ricevuta.', NOTA);
+    if (r.ok) return esito('richiesta ricevuta.', NOTA);
     const msg = {
       chiusa: () => chiusa(),
       eta: () => esito('non ancora.', 'serve avere almeno ' + ETA_VISTA + ' anni. ci vediamo più avanti.'),
