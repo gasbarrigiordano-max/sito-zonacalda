@@ -55,7 +55,7 @@
       : 'richiedi il tuo accesso ed attendi il tuo invito personale al nostro party.';
     document.getElementById('l-prossime').hidden = si;
     document.getElementById('avviso-invito').textContent = si ? 'niente panico: ti scriviamo noi, per sms o mail. controlla anche nello spam. 😈'
-      : 'la richiesta non è un invito: se verrai invitato, l\'invito personale arriva per sms o mail (controlla anche nello spam). 😈';
+      : 'essere in lista non basta: devi essere da zona calda. se lo sei, l\'invito arriva per sms o mail (controlla anche nello spam). 😈';
     btn.textContent = si ? 'avvisami.' : 'richiedi accesso.';
   };
   const dalTasto = new URLSearchParams(location.search).has('prossima');           // dal tasto della home: sempre "prossima volta", anche se la lista fosse ancora aperta
@@ -94,7 +94,7 @@
     btn.disabled = false; btn.textContent = prossima ? 'avvisami.' : 'richiedi accesso.';
     if (r.ok && r.gia && prossima) return esito('ci sei già.', 'ti avvisiamo noi appena apre la lista della prossima serata. 😈');
     if (r.ok && prossima) return esito('ci sei.', 'ti avvisiamo noi appena apre la lista della prossima serata. 😈');
-    const NOTA = 'questa è solo la richiesta, non l\'invito. se verrai invitato, l\'invito personale arriva per sms o mail (controlla anche nello spam). senza invito, niente accesso. 😈';
+    const NOTA = 'essere in lista non basta: devi essere da zona calda.\nse lo sei, l\'invito arriva per sms o mail (controlla anche nello spam). 😈';
     if (r.ok && r.gia) return esito('richiesta già ricevuta.', NOTA);
     if (r.ok) return esito('richiesta ricevuta.', NOTA);
     const msg = {
