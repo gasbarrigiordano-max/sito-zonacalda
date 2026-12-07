@@ -153,7 +153,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-29e';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-29f';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -959,6 +959,27 @@ function numeriSerata_() {
   return righe.map((r) => (r.length ? [r[0], r.length > 1 ? r[1] : ''] : ['', '']));
 }
 
+// copia in un foglio Google nuovo (stesso account, nel Drive) le schede della serata: iscritti, backstage, staff e riepilogo, così come sono prima di cancellare
+function archivioSerata_() {
+  const ss = SpreadsheetApp.getActive();
+  const data = SERATA.dataISO.split('-').reverse().join('.');
+  const nuovo = SpreadsheetApp.create('Zonacalda · archivio serata ' + data);
+  const copiate = [];
+  [FOGLIO, FOGLIO_BACKSTAGE, FOGLIO_STAFF, FOGLIO_RIEPILOGO].forEach((nome) => {
+    const sh = ss.getSheetByName(nome);
+    if (!sh) return;
+    const c = sh.copyTo(nuovo);
+    c.setName(nome);
+    copiate.push([nome, sh.getLastRow(), c]);
+  });
+  if (!copiate.length) throw new Error('nessuna scheda da copiare');
+  const vuota = nuovo.getSheets().filter((x) => /^(Foglio1|Sheet1)$/.test(x.getName()))[0];
+  if (vuota && nuovo.getSheets().length > 1) nuovo.deleteSheet(vuota);
+  SpreadsheetApp.flush();
+  copiate.forEach(([nome, righe, c]) => { if (c.getLastRow() < righe) throw new Error('copia incompleta della scheda "' + nome + '"'); });   // controllo: la copia ha tante righe quanto l'originale
+  return { url: nuovo.getUrl(), nome: nuovo.getName() };
+}
+
 function fineSerata() {
   const ui = SpreadsheetApp.getUi(), ss = SpreadsheetApp.getActive();
   const numeri = numeriSerata_();
@@ -971,11 +992,17 @@ function fineSerata() {
   const testo = numeri.filter((r) => r[0]).map((r) => (r[1] === '' ? '\n' + r[0] : r[0] + ': ' + r[1])).join('\n');
   if (telegramAttivo_()) tg_('😈 ' + testo);
   const r = ui.prompt('Riepilogo salvato nella scheda "' + FOGLIO_RIEPILOGO + '"' + (telegramAttivo_() ? ' e mandato su Telegram' : '') + '.',
-    'Ora cancello TUTTI i dati delle persone: schede iscritti e backstage (restano solo le intestazioni), compreso chi voleva le prossime serate.\n' +
+    'Prima salvo tutti i dati in un file nuovo "Zonacalda · archivio serata ..." nel tuo Drive (iscritti, backstage, staff, riepilogo). Poi cancello i dati delle persone: schede iscritti e backstage (restano solo le intestazioni), compreso chi voleva le prossime serate.\n' +
     'La scheda staff NON si cancella: restano i nomi (e le note), tutti rimessi su "abilitato" per la prossima serata; si toglie solo ciò che riguarda questa serata (numero, pass, ingresso).\n' +
     'Non si può annullare (resta solo la cronologia versioni del foglio).\n\nPer confermare scrivi CANCELLA:', ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK || String(r.getResponseText()).trim().toUpperCase() !== 'CANCELLA') {
     ui.alert('Niente cancellato. Il riepilogo è nella scheda "' + FOGLIO_RIEPILOGO + '".'); return;
+  }
+  // prima di cancellare, i dati della serata si salvano in un file a parte (un foglio Google nuovo, nel tuo Drive). se non riesce, non si cancella niente
+  let archivio;
+  try { archivio = archivioSerata_(); } catch (err) {
+    console.error(err);
+    ui.alert('Non sono riuscito a salvare l\'archivio della serata, quindi NON ho cancellato niente.\n\n' + err.message + '\n\nRiprova tra poco.'); return;
   }
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
@@ -1002,7 +1029,7 @@ function fineSerata() {
     props.setProperty('LISTA', 'chiusa'); props.setProperty('STAFF_DENTRO', '0');
     props.getKeys().filter((k) => k.indexOf('NOTIF_') === 0).forEach((k) => props.deleteProperty(k));
     try { CacheService.getScriptCache().remove('porta_novita'); } catch (err) { /* niente */ }
-    ui.alert('Fatto: cancellate ' + n + ' righe (iscritti e backstage). Staff conservato: ' + staffRimessi + ' persone rimesse su "abilitato". Lista chiusa, contatori azzerati.\n\n' +
+    ui.alert('Fatto: cancellate ' + n + ' righe (iscritti e backstage). Dati salvati nell\'archivio: ' + archivio.url + '\n\nStaff conservato: ' + staffRimessi + ' persone rimesse su "abilitato". Lista chiusa, contatori azzerati.\n\n' +
       'Nota: la cronologia versioni di questo foglio conserva ancora le versioni vecchie.');
   } finally { lock.releaseLock(); }
 }
