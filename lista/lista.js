@@ -1,5 +1,5 @@
 (() => {
-  const SERATA = '2026-11-28';
+  const SERATA = '2026-12-12';
   const ETA_MINIMA = 21;     // chi ha 21 o 22 anni si può registrare (il foglio lo segna); sul sito si scrive 23+
   const ETA_VISTA = 23;
   const f = document.getElementById('modulo');

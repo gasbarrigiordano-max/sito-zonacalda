@@ -9,7 +9,7 @@
 
 // ---------------------------------------------------------------- impostazioni
 const SERATA = {
-  dataISO: '2026-11-28',             // giorno della serata (per calcolare l'età)
+  dataISO: '2026-12-12',             // giorno della serata (per calcolare l'età)
   etaMinima: 23,                     // per entrare alla serata
   etaIscrizione: 21,                 // per iscriversi alla lista
   capienza: 450,                     // totale, staff compreso
@@ -29,7 +29,7 @@ const MAIL = {
   invito: {
     oggetto: 'sei dentro. 😈',
     titolo: '{nome}, sei dentro.',
-    righe: ['sat 28.11 · 23:30', '*‼️ CONFERMA IL TUO INVITO CLICCANDO IL SEGUENTE LINK ⬇️*'],
+    righe: ['sat 12.12 · 23:30', '*‼️ CONFERMA IL TUO INVITO CLICCANDO IL SEGUENTE LINK ⬇️*'],
     tasto: 'ci sono.',
     sottoTasto: "senza conferma l'accesso non è garantito e l'invito passerà a qualcun'altro.",
     conLuogo: true,
@@ -47,7 +47,7 @@ const MAIL = {
   sollecito: {
     oggetto: 'ti stiamo aspettando. 😈',
     titolo: '{nome}, il tuo posto ti aspetta.',
-    righe: ['sat 28.11 · 23:30', '*‼️ CONFERMA ORA IL TUO INVITO CLICCANDO IL SEGUENTE LINK ⬇️*'],
+    righe: ['sat 12.12 · 23:30', '*‼️ CONFERMA ORA IL TUO INVITO CLICCANDO IL SEGUENTE LINK ⬇️*'],
     tasto: 'ci sono.',
     sottoTasto: "senza conferma l'accesso non è garantito e l'invito passerà a qualcun'altro.",
     conLuogo: true,
@@ -61,7 +61,7 @@ const MAIL = {
   conferma: {
     oggetto: 'ci vediamo. 😈',
     titolo: '{nome}, ci vediamo.',
-    righe: ['sat 28.11 · 23:30', 'ingresso garantito fino alle 00:30.'],
+    righe: ['sat 12.12 · 23:30', 'ingresso garantito fino alle 00:30.'],
     tasto: 'il tuo invito',
     sotto: 'mostra questo QR all\'ingresso con un documento. vale solo per te. 23+.',
   },
@@ -153,7 +153,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-29c';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-29d';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -800,7 +800,7 @@ function elencoStaffWhatsApp() {
     const tel = normalizzaTelefono_(x[CS.telefono]);
     // niente emoji: WhatsApp Web le rovina quando arrivano da un link
     const pass = SERATA.sito + 'staff/?t=' + x[CS.token];
-    const testo = String(x[CS.nome]).toLowerCase() + ', sei dello staff.\nsat 28.11 · palazzo podestà\n\nil tuo pass:\n' +
+    const testo = String(x[CS.nome]).toLowerCase() + ', sei dello staff.\nsat 12.12 · palazzo podestà\n\nil tuo pass:\n' +
       pass + '\n\nmostralo all\'ingresso. vale solo per te.';
     return { id: String(x[CS.id]), nome: String(x[CS.nome]) + ' ' + String(x[CS.cognome]), tel,
              link: 'https://wa.me/' + tel.replace(/\D/g, '') + '?text=' + encodeURIComponent(testo), foto: pass, inviato: !!x[CS.wa_inviato] };
@@ -1843,7 +1843,7 @@ function elencoBackstageWhatsApp() {
     const pass = SERATA.sito + 'backstage/?t=' + x[CB.token];
     // niente emoji: WhatsApp Web le rovina quando arrivano da un link
     const testo = String(x[CB.nome]).toLowerCase() + ', sei nel backstage.\ndietro la console, a un passo dalla musica.\n\n' +
-      'sat 28.11 · dalle 23:30 · palazzo podestà\n\n*CLICCA IL LINK QUI SOTTO PER SCARICARE IL TUO PASS D\'ACCESSO AL BACKSTAGE:* ⬇️\n' + pass +
+      'sat 12.12 · dalle 23:30 · palazzo podestà\n\n*CLICCA IL LINK QUI SOTTO PER SCARICARE IL TUO PASS D\'ACCESSO AL BACKSTAGE:* ⬇️\n' + pass +
       '\n\nmostralo all\'ingresso: entri senza invito. vale solo per te, porta un documento.';
     return { id: String(x[CB.id]), nome: String(x[CB.nome]) + ' ' + String(x[CB.cognome]), tel,
              link: 'https://wa.me/' + tel.replace(/\D/g, '') + '?text=' + encodeURIComponent(testo), foto: pass, inviato: !!x[CB.wa_inviato] };
@@ -2023,18 +2023,18 @@ function elencoBkRegia_() {
 // Testi brevi e senza caratteri speciali: entrano in 1-2 SMS.
 function testoSms_(tipo, x) {
   if (tipo === 'invito') {
-    return String(x[C.nome]).toLowerCase() + ', sei dentro.\nzonacalda - sat 28.11 - 23:30.\n\n*‼️ CONFERMA IL TUO INVITO CLICCANDO IL SEGUENTE LINK:* ⬇️\n\n' +
+    return String(x[C.nome]).toLowerCase() + ', sei dentro.\nzonacalda - sat 12.12 - 23:30.\n\n*‼️ CONFERMA IL TUO INVITO CLICCANDO IL SEGUENTE LINK:* ⬇️\n\n' +
       SERATA.sito + 'invito/?t=' + x[C.token] + '\n\ninvito personale, porta un documento. 23+.';
   }
   if (tipo === 'confermato') {
-    return String(x[C.nome]).toLowerCase() + ', sei in lista: confermato.\nzonacalda - sat 28.11 - 23:30.\n\nil tuo ingresso: ⬇️\n\n' +
+    return String(x[C.nome]).toLowerCase() + ', sei in lista: confermato.\nzonacalda - sat 12.12 - 23:30.\n\nil tuo ingresso: ⬇️\n\n' +
       SERATA.sito + 'invito/?t=' + x[C.token] + '\n\nmostralo alla porta. vale solo per te, porta un documento. 23+.';
   }
   if (tipo === 'backstage') {
-    return String(x[CB.nome]).toLowerCase() + ', sei nel backstage.\nzonacalda - sat 28.11 - dalle 23:30.\n\n*CLICCA IL LINK QUI SOTTO PER SCARICARE IL TUO PASS D\'ACCESSO AL BACKSTAGE:* ⬇️\n\n' +
+    return String(x[CB.nome]).toLowerCase() + ', sei nel backstage.\nzonacalda - sat 12.12 - dalle 23:30.\n\n*CLICCA IL LINK QUI SOTTO PER SCARICARE IL TUO PASS D\'ACCESSO AL BACKSTAGE:* ⬇️\n\n' +
       SERATA.sito + 'backstage/?t=' + x[CB.token] + '\n\nmostralo all\'ingresso: entri senza invito. vale solo per te, porta un documento.';
   }
-  return String(x[CS.nome]).toLowerCase() + ', sei dello staff.\nzonacalda - sat 28.11 - palazzo podestà.\n\nil tuo pass:\n\n' +
+  return String(x[CS.nome]).toLowerCase() + ', sei dello staff.\nzonacalda - sat 12.12 - palazzo podestà.\n\nil tuo pass:\n\n' +
     SERATA.sito + 'staff/?t=' + x[CS.token] + '\n\nmostralo all\'ingresso. vale solo per te.';
 }
 
