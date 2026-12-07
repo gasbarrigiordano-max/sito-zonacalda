@@ -18,7 +18,7 @@
   const disegna = (r) => {
     dati = r;
     if (r.stato === 'invitato') {
-      $('ciao').textContent = minuscolo(r.nome) + ', sei dentro.';
+      $('ciao').textContent = minuscolo(r.nome) + ', sei da zona calda.';
       return mostra('s-invitato');                          // gli inviti non scadono: nessuna data da mostrare
     }
     if (r.stato === 'confermato') {
@@ -63,7 +63,7 @@
     btn.textContent = 'un attimo…';
     await carica(azione);
     $('si').disabled = $('no').disabled = false;
-    $('si').textContent = 'ci sono.'; $('no').textContent = 'non ce la faccio.';
+    $('si').textContent = 'confermo, ci sono.'; $('no').textContent = 'non ce la faccio.';
   };
   $('si').addEventListener('click', scegli('conferma', $('si')));
   $('no').addEventListener('click', () => {

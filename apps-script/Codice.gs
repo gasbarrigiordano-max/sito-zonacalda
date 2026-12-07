@@ -27,10 +27,10 @@ const MAIL = {
   rispondiA: 'info@zonacaldaclubuse.it',
   logo: 'https://zonacaldaclubuse.it/assets/zonacalda-logo-mail.png',
   invito: {
-    oggetto: 'sei dentro. 😈',
-    titolo: '{nome}, sei dentro.',
-    righe: ['sat 12.12 · 23:30', '*‼️ CONFERMA IL TUO INVITO CLICCANDO IL SEGUENTE LINK ⬇️*'],
-    tasto: 'ci sono.',
+    oggetto: 'da zona calda, sei dei nostri. 😈',
+    titolo: '{nome}, sei da zona calda.',
+    righe: ['ti abbiamo scelto. sat 12.12 · 23:30', '*‼️ ORA CONFERMA IL TUO INVITO CLICCANDO IL SEGUENTE LINK ⬇️*'],
+    tasto: 'confermo, ci sono.',
     sottoTasto: "senza conferma l'accesso non è garantito e l'invito passerà a qualcun'altro.",
     conLuogo: true,
     sotto: 'invito personale: vale solo per te. porta un documento. 23+.',
@@ -38,8 +38,8 @@ const MAIL = {
   riserva: {
     oggetto: 'si è liberato un posto. 😈',
     titolo: '{nome}, si è liberato un posto.',
-    righe: ['stasera.', '*‼️ CONFERMA IL TUO INVITO CLICCANDO IL SEGUENTE LINK ⬇️*'],
-    tasto: 'ci sono.',
+    righe: ['stasera.', '*‼️ ORA CONFERMA IL TUO INVITO CLICCANDO IL SEGUENTE LINK ⬇️*'],
+    tasto: 'confermo, ci sono.',
     sottoTasto: "senza conferma l'accesso non è garantito e l'invito passerà a qualcun'altro.",
     conLuogo: true,
     sotto: 'invito personale: vale solo per te. porta un documento. 23+.',
@@ -48,7 +48,7 @@ const MAIL = {
     oggetto: 'ti stiamo aspettando. 😈',
     titolo: '{nome}, il tuo posto ti aspetta.',
     righe: ['sat 12.12 · 23:30', '*‼️ CONFERMA ORA IL TUO INVITO CLICCANDO IL SEGUENTE LINK ⬇️*'],
-    tasto: 'ci sono.',
+    tasto: 'confermo, ci sono.',
     sottoTasto: "senza conferma l'accesso non è garantito e l'invito passerà a qualcun'altro.",
     conLuogo: true,
     sotto: 'invito personale: vale solo per te. porta un documento. 23+.',
@@ -153,7 +153,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-29d';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-29e';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -2023,7 +2023,7 @@ function elencoBkRegia_() {
 // Testi brevi e senza caratteri speciali: entrano in 1-2 SMS.
 function testoSms_(tipo, x) {
   if (tipo === 'invito') {
-    return String(x[C.nome]).toLowerCase() + ', sei dentro.\nzonacalda - sat 12.12 - 23:30.\n\n*‼️ CONFERMA IL TUO INVITO CLICCANDO IL SEGUENTE LINK:* ⬇️\n\n' +
+    return String(x[C.nome]).toLowerCase() + ', sei da zona calda.\nti abbiamo scelto. zonacalda - sat 12.12 - 23:30.\n\n*‼️ ORA CONFERMA IL TUO INVITO CLICCANDO IL SEGUENTE LINK:* ⬇️\n\n' +
       SERATA.sito + 'invito/?t=' + x[C.token] + '\n\ninvito personale, porta un documento. 23+.';
   }
   if (tipo === 'confermato') {
