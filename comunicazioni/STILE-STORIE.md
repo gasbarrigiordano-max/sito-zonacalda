@@ -38,3 +38,6 @@ Parti dal file `storia-template.html`: cambia solo i testi.
 
 ## Parole da scrivere sempre così
 - **consolle** (con la doppia L), mai "console". Vale per storie, post, mail, SMS, sito.
+
+## Contatti
+- Info e prenotazioni: **351 857 5000**
