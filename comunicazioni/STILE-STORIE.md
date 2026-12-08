@@ -40,4 +40,4 @@ Parti dal file `storia-template.html`: cambia solo i testi.
 - **consolle** (con la doppia L), mai "console". Vale per storie, post, mail, SMS, sito.
 
 ## Contatti
-- Info e prenotazioni: **351 857 5000**
+- Info e prenotazioni: **351 857 5000**. Nelle storie va nel piè di pagina: "info e prenotazioni · 351 857 5000" (bianco, sotto data e luogo, sopra il sito).
