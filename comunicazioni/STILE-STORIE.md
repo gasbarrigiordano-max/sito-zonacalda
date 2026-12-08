@@ -35,3 +35,6 @@ Parti dal file `storia-template.html`: cambia solo i testi.
 1. Il PNG della storia.
 2. Una riga che dice dove va lo sticker link e quale URL usare.
 3. Eventuali varianti di testo se utili.
+
+## Parole da scrivere sempre così
+- **consolle** (con la doppia L), mai "console". Vale per storie, post, mail, SMS, sito.

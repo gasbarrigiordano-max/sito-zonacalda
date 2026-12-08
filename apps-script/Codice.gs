@@ -153,7 +153,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-29f';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-29g';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -1869,7 +1869,7 @@ function elencoBackstageWhatsApp() {
     const tel = normalizzaTelefono_(x[CB.telefono]);
     const pass = SERATA.sito + 'backstage/?t=' + x[CB.token];
     // niente emoji: WhatsApp Web le rovina quando arrivano da un link
-    const testo = String(x[CB.nome]).toLowerCase() + ', sei nel backstage.\ndietro la console, a un passo dalla musica.\n\n' +
+    const testo = String(x[CB.nome]).toLowerCase() + ', sei nel backstage.\ndietro la consolle, a un passo dalla musica.\n\n' +
       'sat 12.12 · dalle 23:30 · palazzo podestà\n\n*CLICCA IL LINK QUI SOTTO PER SCARICARE IL TUO PASS D\'ACCESSO AL BACKSTAGE:* ⬇️\n' + pass +
       '\n\nmostralo all\'ingresso: entri senza invito. vale solo per te, porta un documento.';
     return { id: String(x[CB.id]), nome: String(x[CB.nome]) + ' ' + String(x[CB.cognome]), tel,
