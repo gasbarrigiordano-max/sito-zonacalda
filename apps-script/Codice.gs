@@ -153,7 +153,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-29g';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-29h';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -195,6 +195,27 @@ function iscrivi_(r) {
   const cifre = (v) => String(v || '').replace(/\D/g, '').replace(/^39(?=3\d{8,9}$)/, '');
   if (righe.some((x) => String(x[C.email]).toLowerCase() === email || cifre(x[C.telefono]) === cifre(telefono))) {
     return { ok: true, gia: true };
+  }
+
+  // chi è già nel backstage e chiede la pista: prima gli si chiede se vuole rinunciare alla prenotazione
+  let rinunciaBk = null;
+  if (!perProssima) {
+    const bk = datiBk_();
+    const i = bk.findIndex((x) => x[CB.nome] && x[CB.stato] !== 'annullato' && cifre(x[CB.telefono]) === cifre(telefono));
+    if (i >= 0) {
+      const b = bk[i];
+      if (b[CB.pagato]) return { ok: false, errore: 'backstage_pagato' };            // già pagato: niente rinuncia da sito, si sistema a voce
+      if (r.rinunciaBackstage !== true) return { ok: false, errore: 'gia_backstage', stato: String(b[CB.stato] || 'richiesta') };
+      rinunciaBk = { riga: i + 2, note: String(b[CB.note] || '') };
+    }
+  }
+
+  if (rinunciaBk) {
+    const shb = foglioBk_();
+    shb.getRange(rinunciaBk.riga, CB.stato + 1).setValue('annullato');
+    shb.getRange(rinunciaBk.riga, CB.note + 1).setValue(aggiungiNota_(rinunciaBk.note, 'rinuncia dal sito: ha scelto la lista pista'));
+    accoda_('backstage', (nome + ' ' + cognome).toLowerCase() + ' ha rinunciato al backstage',
+      'ha chiesto la lista pista · posti backstage occupati: ' + (datiBk_().filter((y) => y[CB.nome] && y[CB.stato] !== 'annullato').length) + ' / ' + POSTI_BACKSTAGE);
   }
 
   const riga = new Array(COL.length).fill('');

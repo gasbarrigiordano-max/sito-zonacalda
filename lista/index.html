@@ -22,7 +22,7 @@
   .testa-2righe a { width: min(78vw, 360px); margin: 0 auto -2.2rem; position: relative; left: calc(min(78vw, 360px) * .012); }   /* centrato all'occhio, come in home */
 </style>
 <script src="../js/api.js?v=20261115" defer></script>
-<script src="lista.js?v=20261207b" defer></script>
+<script src="lista.js?v=20261209a" defer></script>
 <!-- visite anonime (GoatCounter, senza cookie): manda solo la pagina, mai i codici dopo il "?" -->
 <script>if (!/^(localhost|127\.)/.test(location.hostname)) addEventListener('load', function () { var r = (document.referrer || '').split(/[?#]/)[0]; new Image().src = 'https://zonacalda.goatcounter.com/count?p=' + encodeURIComponent(location.pathname) + '&r=' + encodeURIComponent(r) + '&s=' + screen.width + '&rnd=' + Math.random(); });</script>
 </head>
@@ -68,6 +68,14 @@
     <p class="errore" id="errore" role="alert"></p>
     <button class="bottone" type="submit" id="invia">richiedi accesso.</button>
   </form>
+
+  <div class="esito" id="bk-avviso" hidden aria-live="polite">
+    <p class="grande">sei già nel backstage.</p>
+    <p id="bk-testo" style="white-space: pre-line">hai già una prenotazione backstage.
+se vuoi la lista pista, la prenotazione backstage viene annullata e il posto passa a qualcun altro.</p>
+    <button class="bottone" type="button" id="bk-si" style="margin-top:1.4rem">confermo: pista, rinuncio al backstage.</button>
+    <button class="bottone secondario" type="button" id="bk-no" style="margin-top:.8rem">no, resto nel backstage.</button>
+  </div>
 
   <div class="esito" id="esito" hidden aria-live="polite">
     <p class="grande" id="esito-titolo"></p>

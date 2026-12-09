@@ -67,6 +67,29 @@
     if (r.errore === 'non_attivo') esito('presto.', 'la lista apre a breve.');
   });
 
+  // chi è già nel backstage e chiede la pista: può rinunciare alla prenotazione o restare nel backstage
+  const chiediBackstage = (d) => {
+    f.hidden = true;
+    const intro = document.querySelector('.sotto'); if (intro) intro.hidden = true;
+    const box = document.getElementById('bk-avviso');
+    box.hidden = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.getElementById('bk-no').onclick = () => {
+      box.hidden = true;
+      esito('resti nel backstage.', 'la tua prenotazione backstage resta com\'è. 😈');
+    };
+    const si = document.getElementById('bk-si');
+    si.onclick = async () => {
+      si.disabled = true; si.textContent = 'un attimo…';
+      const r = await zcApi({ ...d, rinunciaBackstage: true });
+      si.disabled = false; si.textContent = 'confermo: pista, rinuncio al backstage.';
+      box.hidden = true;
+      if (r.ok) return esito('richiesta ricevuta.', 'hai rinunciato al backstage.\nessere in lista non basta: devi essere da zona calda.\nse lo sei, l\'invito arriva per sms o mail (controlla anche nello spam). 😈');
+      if (r.errore === 'backstage_pagato') return esito('sei già nel backstage.', 'hai già pagato il backstage, quindi non lo annulliamo da qui.\nper cambiare scrivici o chiamaci: 351 857 5000.');
+      esito('qualcosa non va.', 'riprova tra poco.');
+    };
+  };
+
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
     const d = {
@@ -92,6 +115,8 @@
     btn.disabled = true; btn.textContent = 'un attimo…';
     const r = await zcApi(d);
     btn.disabled = false; btn.textContent = prossima ? 'avvisami.' : 'richiedi accesso.';
+    if (r.errore === 'gia_backstage') return chiediBackstage(d);
+    if (r.errore === 'backstage_pagato') return esito('sei già nel backstage.', 'hai già pagato il backstage, quindi non lo annulliamo da qui.\nper cambiare scrivici o chiamaci: 351 857 5000.');
     if (r.ok && r.gia && prossima) return esito('ci sei già.', 'ti avvisiamo noi appena apre la lista della prossima serata. 😈');
     if (r.ok && prossima) return esito('ci sei.', 'ti avvisiamo noi appena apre la lista della prossima serata. 😈');
     const NOTA = 'essere in lista non basta: devi essere da zona calda.\nse lo sei, l\'invito arriva per sms o mail (controlla anche nello spam). 😈';
