@@ -153,7 +153,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-29k';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-29l';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -529,6 +529,7 @@ function onOpen() {
     .addItem('Scollega Brevo (torna a Gmail)', 'scollegaBrevo')
     .addItem('Collega SMS Brevo (accendi)', 'collegaSms')
     .addItem('SMS Brevo: manda una prova', 'provaSms')
+    .addItem('SMS Brevo: rimanda gli SMS d\'invito mancanti', 'rimandaSmsMancanti')
     .addItem('SMS Brevo: stato e crediti', 'statoSms')
     .addItem('SMS Brevo: spegni', 'spegniSms')
     .addItem('Collega Telegram', 'collegaTelegram')
@@ -1597,6 +1598,41 @@ function sollecitaSms() {
   const rimasti = da.length - mandati - errori;
   ui.alert('SMS di sollecito mandati: ' + mandati + '.' + (errori ? '\nNon partiti: ' + errori + '. Ultimo errore: ' + ultimo : '') +
     (rimasti > 0 ? '\nDa mandare ancora: ' + rimasti + ' (tempo, limite di oggi o crediti): rilancia questa voce.' : ''));
+}
+
+// Rimanda l'SMS d'invito a chi non l'ha ricevuto (crediti finiti, errore di Brevo, SMS spenti quando è stato invitato).
+// Salta chi ha già l'SMS registrato e chi hai già segnato come "mandato" a mano. Si può rilanciare: riparte da chi manca.
+function rimandaSmsMancanti() {
+  const ui = SpreadsheetApp.getUi(), p = PropertiesService.getScriptProperties();
+  if (!smsAttivo_()) return ui.alert('Gli SMS Brevo sono spenti: usa "Collega SMS Brevo (accendi)".');
+  SMS_GIA_ = null;
+  const tel = (x) => normalizzaTelefono_(String(x[C.telefono] || '').replace(/^'/, ''));
+  const chiave = (x) => String(x[C.id] || '').trim() || x[C.token];
+  const aperti = dati_(foglio_()).filter((x) => x[C.stato] === 'invitato' && x[C.token] && tel(x).replace(/\D/g, '').length >= 10);
+  const mancanti = aperti.filter((x) => !smsGiaMandato_(chiave(x)) && !x[C.wa_inviato]);
+  const aMano = aperti.filter((x) => !smsGiaMandato_(chiave(x)) && x[C.wa_inviato]).length;
+  if (!mancanti.length) return ui.alert('Nessun SMS da rimandare: tutti gli invitati in attesa l\'hanno già ricevuto' + (aMano ? ' (' + aMano + ' li hai segnati come mandati a mano)' : '') + '.');
+  const resta = Math.max(0, smsLimite_() - smsUsati_());
+  const r = ui.alert('Rimanda gli SMS mancanti', 'Mando l\'SMS d\'invito (con gli emoji, di solito 2 crediti ciascuno) a ' + mancanti.length + ' invitati che non lo hanno ricevuto.\n' +
+    (aMano ? aMano + ' li salto: li hai segnati come mandati a mano.\n' : '') +
+    'SMS ancora inviabili oggi: ' + resta + (resta < mancanti.length ? ' (meno di ' + mancanti.length + ': gli altri dopo, rilanciando questa voce).' : '.') +
+    '\nCrediti Brevo (ultimo invio): ' + (p.getProperty('SMS_CREDITI') || 'non noto') + '.\n\nProcedo?', ui.ButtonSet.YES_NO);
+  if (r !== ui.Button.YES) return;
+  p.deleteProperty('SMS_ERRORE');
+  const inizio = Date.now();
+  let mandati = 0, fermo = '';
+  for (let i = 0; i < mancanti.length; i++) {
+    if (Date.now() - inizio > 270000) { fermo = 'tempo'; break; }          // quasi 5 minuti: il resto al prossimo giro
+    if (smsUsati_() >= smsLimite_()) { fermo = 'limite'; break; }
+    if (mandaSmsInvito_(mancanti[i])) { mandati++; continue; }
+    const err = p.getProperty('SMS_ERRORE');
+    if (err && /credit|balance/i.test(err)) { fermo = 'crediti'; break; }   // crediti finiti: inutile insistere
+  }
+  const rimasti = mancanti.length - mandati;
+  const err = p.getProperty('SMS_ERRORE');
+  ui.alert('SMS mandati: ' + mandati + '.' + (rimasti ? '\nDa mandare ancora: ' + rimasti + (fermo === 'crediti' ? ' (crediti finiti: ricaricali su Brevo e rilancia questa voce).' :
+    fermo === 'limite' ? ' (tetto di oggi raggiunto: alza il limite con "Collega SMS Brevo" o rilancia domani).' : fermo === 'tempo' ? ' (tempo finito: rilancia questa voce).' : '.') : '') +
+    (err && !fermo ? '\nUltimo errore: ' + err : ''));
 }
 
 function collegaSms() {
