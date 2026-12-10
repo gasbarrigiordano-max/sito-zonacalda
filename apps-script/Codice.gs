@@ -153,7 +153,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-29j';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-29k';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -1499,15 +1499,15 @@ function smsSenzaAccenti_(t) {                             // testo solo con let
 }
 function smsTestoInvito_(nome, link) {
   const n = smsSenzaAccenti_(nome).toLowerCase() || 'ciao';
-  // corto apposta: con un nome normale sta in un solo SMS (160 caratteri); più lungo ne conta due
-  return n + ', sei da zona calda. CONFERMA ORA: ' + link + '\nsenza conferma il posto passa a un altro.';
+  // con gli emoji l'SMS è "unicode": 70 caratteri per blocco, quindi di solito 2 crediti invece di 1
+  return '😈 ' + n + ', sei da zona calda 🔥\n‼️ CONFERMA ORA ⬇️\n' + link;
 }
 function smsTestoSollecito_(nome, link) {
   const n = smsSenzaAccenti_(nome).toLowerCase() || 'ciao';
   return n + ', il tuo posto ti aspetta. CONFERMA ORA: ' + link + '\nsenza conferma passa a un altro.';
 }
-function smsTestoProva_() {                                 // chiaramente di prova: non somiglia a quello dei clienti
-  return 'PROVA zonacalda: questo e un SMS di test, non e un invito. Se lo leggi, gli SMS funzionano. ' + SERATA.sito;
+function smsTestoProva_() {                                 // chiaramente di prova: non somiglia a quello dei clienti (con emoji, per provare anche quelli)
+  return 'PROVA zonacalda 😈 questo è un SMS di test, non è un invito. Se lo leggi, gli SMS funzionano 🔥 ' + SERATA.sito;
 }
 function foglioSms_() {
   const ss = SpreadsheetApp.getActive();
@@ -1524,11 +1524,11 @@ function smsGiaMandato_(chiave) {
   return !!SMS_GIA_[chiave];
 }
 // una chiamata a Brevo: torna { ok, crediti } oppure scrive l'errore e torna { ok: false, errore }
-function brevoSms_(destinatario, testo, tag) {
+function brevoSms_(destinatario, testo, tag, unicode) {
   const p = PropertiesService.getScriptProperties();
   const num = String(destinatario || '').replace(/\D/g, '');
   if (num.length < 10) return { ok: false, errore: 'numero non valido' };
-  const corpo = JSON.stringify({ sender: smsMittente_(), recipient: num, content: testo, type: 'transactional', tag: tag || 'invito', unicodeEnabled: false });
+  const corpo = JSON.stringify({ sender: smsMittente_(), recipient: num, content: testo, type: 'transactional', tag: tag || 'invito', unicodeEnabled: !!unicode });
   const chiama = (url) => UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
     headers: { 'api-key': p.getProperty('BREVO_KEY'), accept: 'application/json' }, payload: corpo });
   let r = chiama('https://api.brevo.com/v3/transactionalSMS/send');
@@ -1554,7 +1554,7 @@ function mandaSmsInvito_(x, token) {
   try {
     if (smsGiaMandato_(chiave)) return false;               // già partito: niente doppioni
     if (smsUsati_() >= smsLimite_()) return false;          // tetto di oggi raggiunto
-    const r = brevoSms_(tel, smsTestoInvito_(x[C.nome], SERATA.sito + 'invito/?t=' + tok), 'invito');
+    const r = brevoSms_(tel, smsTestoInvito_(x[C.nome], SERATA.sito + 'invito/?t=' + tok), 'invito', true);
     if (!r.ok) { console.error('sms invito', r.errore); return false; }
     foglioSms_().appendRow([new Date(), chiave, 'ok']);
     SMS_GIA_[chiave] = true;
@@ -1619,7 +1619,7 @@ function provaSms() {
   const t = ui.prompt('SMS Brevo: prova', 'Numero a cui mandare l\'SMS di prova (con prefisso, es. +39 333 1234567):', ui.ButtonSet.OK_CANCEL);
   if (t.getSelectedButton() !== ui.Button.OK) return;
   const tel = normalizzaTelefono_(t.getResponseText());
-  const r = brevoSms_(tel, smsTestoProva_(), 'prova');
+  const r = brevoSms_(tel, smsTestoProva_(), 'prova', true);
   ui.alert(r.ok ? 'SMS di prova mandato a ' + tel + '. Controlla il telefono: se arriva da "' + smsMittente_() + '" va tutto bene; se arriva da un numero strano, il nome mittente non è stato accettato.' +
     (r.crediti != null ? '\nCrediti SMS rimasti: ' + r.crediti + '.' : '') : 'Brevo non ha mandato l\'SMS:\n' + r.errore + '\n\nSe parla di crediti, compra crediti SMS su Brevo; se parla del mittente, cambia nome con "Collega SMS Brevo".');
 }
