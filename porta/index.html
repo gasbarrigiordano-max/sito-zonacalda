@@ -18,6 +18,7 @@
 <style>
   body { min-height: 100svh; }
   .porta { max-width: 520px; width: 100%; margin: 0 auto; padding: calc(.75rem + env(safe-area-inset-top)) 12px calc(5rem + env(safe-area-inset-bottom)); }
+  #lavoro { width: 100%; }
   .barra { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
   .barra img { width: 150px; height: auto; margin: -14px -10px -14px -14px; }
   .contatore { text-align: right; font-variant-numeric: tabular-nums; }
@@ -46,7 +47,7 @@
 </style>
 <script src="../js/api.js?v=20261115" defer></script>
 <script src="../vendor/jsQR.js" defer></script>
-<script src="porta.js?v=20261127" defer></script>
+<script src="porta.js?v=20261210b" defer></script>
 </head>
 <body>
 <main class="porta">
@@ -97,8 +98,10 @@
     </div>
 
 
-    <div class="riga" style="margin-top:1.25rem">
-      <button class="bottone secondario" id="b-ospite">➕ +1 ospite senza invito</button>
+    <p style="margin:1.25rem 0 0;color:var(--tenue);font-size:.85rem">ospite senza invito:</p>
+    <div class="riga" style="margin-top:.4rem">
+      <button class="bottone secondario" id="b-ospite-f" data-g="f">➕ +1 donna</button>
+      <button class="bottone secondario" id="b-ospite-m" data-g="m">➕ +1 uomo</button>
     </div>
 
     <div class="riga" style="margin-top:1.25rem">

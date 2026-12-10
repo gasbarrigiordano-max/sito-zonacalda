@@ -153,7 +153,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-29m';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-29o';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -367,12 +367,13 @@ function portaLavoro_(r) {
     if (gia) return { ok: true, persona: scheda_(gia), conteggi: c0 };
     if (c0.dentro >= SERATA.capienza) return { ok: false, errore: 'pieno', conteggi: c0 };
     const nome = pulisci_(r.nome, 60), cognome = pulisci_(r.cognome, 60);
+    const gen = r.genere === 'f' ? 'donna' : r.genere === 'm' ? 'uomo' : '';        // il pulsante della porta: donna o uomo (conta nei totali per genere)
     const eta = Number.isInteger(Number(r.eta)) && Number(r.eta) >= 14 && Number(r.eta) <= 99 && String(r.eta).trim() !== '' ? Number(r.eta) : null;
     const riga = new Array(COL.length).fill('');
-    riga[C.nome] = nome || 'ospite'; riga[C.cognome] = cognome || (nome ? '' : 'senza invito ' + (righe.filter((y) => y[C.fonte] === 'porta').length + 1));    // +1 alla porta: numerati, per distinguerli sul foglio
+    riga[C.nome] = nome || gen || 'ospite'; riga[C.cognome] = cognome || (nome ? '' : 'senza invito ' + (righe.filter((y) => y[C.fonte] === 'porta').length + 1));    // +1 alla porta: numerati, per distinguerli sul foglio
     riga[C.nascita] = eta === null ? '' : "'" + (Number(SERATA.dataISO.slice(0, 4)) - eta) + '-01-01';
     riga[C.stato] = 'entrato'; riga[C.fonte] = 'porta'; riga[C.prossime_serate] = 'no';
-    riga[C.note] = 'entrato senza invito (aggiunto alla porta)' + (eta === null ? '' : ' (età indicata: ' + eta + ')');
+    riga[C.note] = 'entrato senza invito (aggiunto alla porta)' + (gen && !nome ? ' · ' + gen : '') + (eta === null ? '' : ' (età indicata: ' + eta + ')');
     riga[C.creato] = new Date(); riga[C.entrato_il] = new Date();
     riga[C.id] = id;
     sh.appendRow(riga);
@@ -484,7 +485,9 @@ function conteggi_(righe, staffAMano) {
   const n = (s) => righe.filter((x) => x[C.stato] === s).length;
   const ospiti = n('entrato') + datiBk_().filter((x) => x[CB.stato] === 'entrato').length;   // il backstage conta come ospite
   const staff = staffAMano + datiStaff_().filter((x) => x[CS.stato] === 'entrato').length;   // + chi è entrato col pass
-  return { ospiti, staff, dentro: ospiti + staff, capienza: SERATA.capienza, attesi: n('confermato'), garantitoFino: SERATA.garantitoFino };
+  // attesi: chi ha l'ingresso ma non è ancora entrato, in tutto: pista confermata + backstage confermato + staff registrato
+  const attesi = n('confermato') + datiBk_().filter((x) => x[CB.stato] === 'confermato').length + datiStaff_().filter((x) => x[CS.stato] === 'registrato').length;
+  return { ospiti, staff, dentro: ospiti + staff, capienza: SERATA.capienza, attesi, garantitoFino: SERATA.garantitoFino };
 }
 
 // ---------------------------------------------------------------- menu del foglio
@@ -2266,6 +2269,7 @@ function impostaGenere_(r) {
 function genere_(nome) {
   const n = primoNome_(nome);
   if (!n || n.length < 2) return '';
+  if (n === 'donna') return 'f'; if (n === 'uomo') return 'm';      // gli ospiti senza invito segnati alla porta
   const manuale = generiManuali_()[n];
   if (manuale === 'm' || manuale === 'f') return manuale;
   if (NOMI_M.includes(n) || NOMI_M_IN_A.includes(n)) return 'm';

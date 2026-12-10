@@ -67,7 +67,7 @@
     const dentro = ospiti + staff;
     $('dentro').textContent = dentro;
     $('capienza').textContent = server.capienza;
-    $('dettaglio').textContent = `ospiti ${ospiti} · staff ${staff} · attesi ${Math.max(0, server.attesi - (inAttesa - staffInAttesa))}`;
+    $('dettaglio').textContent = `ospiti ${ospiti} · staff ${staff} · attesi ${Math.max(0, server.attesi - coda.filter((x) => !x.ospite).length)}`;   // attesi = pista + backstage + staff con ingresso; gli ospiti senza invito non c'erano tra gli attesi
     $('avviso-0030').hidden = !(server.garantitoFino && new Date() >= new Date(server.garantitoFino));
     $('dentro').style.color = dentro >= server.capienza ? 'var(--rosso)' : '';
     $('sync').textContent = inAttesa || staffQui ? `⏳ da salvare: ${inAttesa + Math.abs(staffQui)}` : (avvisoCoda || '');
@@ -95,7 +95,7 @@
         if (r.ok) { staffQui -= delta; ricorda(); conteggi(r.conteggi); attesaRete = 1000; continue; }
       } else {
         const { id, forza, ospite } = coda[0];
-        const r = ospite ? await api({ op: 'ospite', id, nome: ospite.nome, cognome: ospite.cognome, eta: ospite.eta }) : await api({ op: 'entra', id, forza });
+        const r = ospite ? await api({ op: 'ospite', id, nome: ospite.nome, cognome: ospite.cognome, eta: ospite.eta, genere: ospite.genere || '' }) : await api({ op: 'entra', id, forza });
         if (r.errore === 'pin' || r.errore === 'bloccato') { pinBloccato = true; avvisoCoda = '⚠︎ PIN cambiato: esci e rientra'; }
         if (r.ok || r.errore === 'gia_entrato' || r.errore === 'pieno' || r.errore === 'persona' || r.errore === 'non_confermato') {
           coda.shift(); ricorda();
@@ -445,21 +445,23 @@
   });
 
   // ------------------------------------------------ +1 ospite senza invito (un tocco, salvato in sottofondo: l'id lo scegliamo qui, così un nuovo tentativo non lo duplica)
-  $('b-ospite').addEventListener('click', () => {
+  const nuovoOspite = (genere) => {
     const box = $('scheda');
     if (server && server.ospiti + coda.length + Math.max(0, server.staff + staffQui) >= server.capienza) {
       box.hidden = false; box.className = 'scheda no'; box.innerHTML = '<p class="grosso">SALA PIENA</p><p>aspetta che esca qualcuno.</p>'; return;
     }
     const id = 'p' + Array.from(crypto.getRandomValues(new Uint8Array(4)), (x) => x.toString(16).padStart(2, '0')).join('').slice(0, 7);
-    coda.push({ id, forza: false, staff: false, ospite: { nome: '', cognome: '', eta: '' } });
+    coda.push({ id, forza: false, staff: false, ospite: { nome: '', cognome: '', eta: '', genere } });
     entratiQui.set(id, ora());
     ricorda(); mostraConteggi(); salva();
     box.hidden = false; box.className = 'scheda ok';
-    box.innerHTML = '<p class="grosso">+1 OSPITE ✓ senza invito</p>';
+    box.innerHTML = '<p class="grosso">+1 ' + (genere === 'f' ? 'DONNA' : 'UOMO') + ' ✓ senza invito</p>';
     vibra(120);
     clearTimeout(chiudi);
     chiudi = setTimeout(() => { box.hidden = true; }, 900);
-  });
+  };
+  $('b-ospite-f').addEventListener('click', () => nuovoOspite('f'));
+  $('b-ospite-m').addEventListener('click', () => nuovoOspite('m'));
 
   // ------------------------------------------------ staff (subito, salvato in sottofondo)
   const staff = (delta) => () => { staffQui += delta; ricorda(); mostraConteggi(); salva(); };
