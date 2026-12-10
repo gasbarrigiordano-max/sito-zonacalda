@@ -153,7 +153,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-29l';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-29m';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -1238,15 +1238,34 @@ function mandaConferma_(t) {
 }
 
 function rimandaConferme() {
-  const sh = foglio_();
-  let n = 0;
-  dati_(sh).forEach((x, i) => {
+  const ui = SpreadsheetApp.getUi(), sh = foglio_();
+  const righe = dati_(sh);
+  const da = [];
+  let senzaMail = 0;
+  righe.forEach((x, i) => {
     if (x[C.stato] !== 'confermato' || !String(x[C.note]).includes('conferma da inviare')) return;
-    const t = { sh, n: i + 2, riga: x };
-    mandaConferma_(t);
-    if (!String(t.riga[C.note]).includes('conferma da inviare')) n++;
+    if (!String(x[C.email]).trim()) senzaMail++; else da.push(i);
   });
-  SpreadsheetApp.getUi().alert('Mail di conferma inviate: ' + n + '\nEmail ancora inviabili oggi: ' + quotaMail_());
+  if (!da.length) return ui.alert('Nessuna mail di conferma da rimandare.' + (senzaMail ? '\nSenza indirizzo mail: ' + senzaMail + ' (a loro serve l\'SMS o WhatsApp dalla regia).' : ''));
+  let quota = quotaMail_();
+  if (quota < 1) return ui.alert('Le mail di oggi sono finite: ci sono ' + da.length + ' conferme da rimandare. Riprova più tardi o domani.');
+  const r = ui.alert('Rimanda le mail di conferma', 'Mando la mail con il QR a ' + da.length + ' confermati che non l\'hanno ricevuta.\n' +
+    'Email ancora inviabili oggi: ' + quota + (quota < da.length ? ' (meno di ' + da.length + ': le altre dopo, rilanciando questa voce).' : '.') +
+    (senzaMail ? '\nSenza indirizzo mail: ' + senzaMail + '.' : '') + '\n\nProcedo?', ui.ButtonSet.YES_NO);
+  if (r !== ui.Button.YES) return;
+  const inizio = Date.now();
+  let n = 0, fermo = '';
+  for (let k = 0; k < da.length; k++) {
+    if (quota < 1) { fermo = 'quota'; break; }
+    if (Date.now() - inizio > 270000) { fermo = 'tempo'; break; }       // quasi 5 minuti: il resto al prossimo giro
+    const i = da[k], t = { sh, n: i + 2, riga: righe[i] };
+    mandaConferma_(t);
+    if (!String(t.riga[C.note]).includes('conferma da inviare')) { n++; quota--; }
+    else if (quotaMail_() < 1) { fermo = 'quota'; break; }               // non è partita e la quota è finita
+  }
+  const rimaste = da.length - n;
+  ui.alert('Mail di conferma inviate: ' + n + '.' + (rimaste ? '\nDa rimandare ancora: ' + rimaste + (fermo === 'quota' ? ' (mail di oggi finite: rilancia più tardi o domani).' : fermo === 'tempo' ? ' (tempo finito: rilancia questa voce).' : ' (errore: controlla l\'indirizzo mail).') : '') +
+    '\nEmail ancora inviabili oggi: ' + quotaMail_() + '.');
 }
 
 // QR come immagine GIF, generato qui (serve il file "qrcode" nel progetto: vedi ISTRUZIONI.md)
