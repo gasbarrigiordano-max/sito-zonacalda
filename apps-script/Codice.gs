@@ -153,7 +153,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-29i';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-29j';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -516,6 +516,7 @@ function onOpen() {
     .addItem('Pannello pass backstage WhatsApp', 'pannelloBackstage')
     .addSeparator()
     .addItem('Sollecita i non confermati (rimanda la mail)', 'sollecitaInvitati')
+    .addItem('Sollecita i non confermati (solo SMS, senza mail)', 'sollecitaSms')
     .addItem('Pannello invii WhatsApp', 'pannelloWhatsApp')
     .addSeparator()
     .addItem('Riepilogo', 'riepilogo')
@@ -1501,6 +1502,13 @@ function smsTestoInvito_(nome, link) {
   // corto apposta: con un nome normale sta in un solo SMS (160 caratteri); più lungo ne conta due
   return n + ', sei da zona calda. CONFERMA ORA: ' + link + '\nsenza conferma il posto passa a un altro.';
 }
+function smsTestoSollecito_(nome, link) {
+  const n = smsSenzaAccenti_(nome).toLowerCase() || 'ciao';
+  return n + ', il tuo posto ti aspetta. CONFERMA ORA: ' + link + '\nsenza conferma passa a un altro.';
+}
+function smsTestoProva_() {                                 // chiaramente di prova: non somiglia a quello dei clienti
+  return 'PROVA zonacalda: questo e un SMS di test, non e un invito. Se lo leggi, gli SMS funzionano. ' + SERATA.sito;
+}
 function foglioSms_() {
   const ss = SpreadsheetApp.getActive();
   let sh = ss.getSheetByName(FOGLIO_SMS);
@@ -1554,6 +1562,43 @@ function mandaSmsInvito_(x, token) {
   } catch (err) { console.error('sms invito', err); return false; }
 }
 
+// "ti stiamo aspettando" solo per SMS (niente mail) a chi è invitato e non ha ancora risposto. Una volta al giorno a testa; si può rilanciare.
+function solleciti_() {                                    // id già sollecitati oggi
+  const sh = foglioSms_(), n = sh.getLastRow() - 1, oggi = oggi_(), fatti = {};
+  if (n > 0) sh.getRange(2, 1, n, 3).getValues().forEach((r) => {
+    if (r[2] === 'sollecito' && Utilities.formatDate(new Date(r[0]), 'Europe/Rome', 'yyyy-MM-dd') === oggi) fatti[String(r[1])] = true;
+  });
+  return fatti;
+}
+function sollecitaSms() {
+  const ui = SpreadsheetApp.getUi();
+  if (!smsAttivo_()) return ui.alert('Gli SMS Brevo sono spenti: usa "Collega SMS Brevo (accendi)".');
+  const tel = (x) => normalizzaTelefono_(String(x[C.telefono] || '').replace(/^'/, ''));
+  const aperti = dati_(foglio_()).filter((x) => x[C.stato] === 'invitato' && x[C.token] && tel(x).replace(/\D/g, '').length >= 10);
+  if (!aperti.length) return ui.alert('Nessun invitato in attesa con un numero valido: non c\'è nessuno da sollecitare.');
+  const fatti = solleciti_();
+  const da = aperti.filter((x) => !fatti[String(x[C.id] || x[C.token])]);
+  if (!da.length) return ui.alert('Oggi hai già sollecitato tutti gli invitati in attesa (' + aperti.length + '). Riprova domani.');
+  const resta = Math.max(0, smsLimite_() - smsUsati_());
+  const r = ui.alert('Sollecita con gli SMS', 'Mando solo un SMS (niente mail) a ' + da.length + ' invitati che non hanno ancora confermato.\n' +
+    'SMS ancora inviabili oggi: ' + resta + (resta < da.length ? ' (meno di ' + da.length + ': gli altri li mandi dopo, rilanciando questa voce).' : '.') +
+    '\nCrediti Brevo (ultimo invio): ' + (PropertiesService.getScriptProperties().getProperty('SMS_CREDITI') || 'non noto') + '.\n\nProcedo?', ui.ButtonSet.YES_NO);
+  if (r !== ui.Button.YES) return;
+  const inizio = Date.now(), sh = foglioSms_();
+  let mandati = 0, errori = 0, ultimo = '';
+  for (let i = 0; i < da.length; i++) {
+    if (Date.now() - inizio > 270000) break;               // quasi 5 minuti: il resto al prossimo giro
+    if (smsUsati_() >= smsLimite_()) break;
+    const x = da[i];
+    const out = brevoSms_(tel(x), smsTestoSollecito_(x[C.nome], SERATA.sito + 'invito/?t=' + x[C.token]), 'sollecito');
+    if (out.ok) { sh.appendRow([new Date(), String(x[C.id] || x[C.token]), 'sollecito']); mandati++; }
+    else { errori++; ultimo = out.errore; if (/credit|balance/i.test(out.errore)) break; }   // crediti finiti: inutile insistere
+  }
+  const rimasti = da.length - mandati - errori;
+  ui.alert('SMS di sollecito mandati: ' + mandati + '.' + (errori ? '\nNon partiti: ' + errori + '. Ultimo errore: ' + ultimo : '') +
+    (rimasti > 0 ? '\nDa mandare ancora: ' + rimasti + ' (tempo, limite di oggi o crediti): rilancia questa voce.' : ''));
+}
+
 function collegaSms() {
   const ui = SpreadsheetApp.getUi(), p = PropertiesService.getScriptProperties();
   if (!p.getProperty('BREVO_KEY')) return ui.alert('Prima collega Brevo: usa "Collega Brevo (mail)".');
@@ -1574,7 +1619,7 @@ function provaSms() {
   const t = ui.prompt('SMS Brevo: prova', 'Numero a cui mandare l\'SMS di prova (con prefisso, es. +39 333 1234567):', ui.ButtonSet.OK_CANCEL);
   if (t.getSelectedButton() !== ui.Button.OK) return;
   const tel = normalizzaTelefono_(t.getResponseText());
-  const r = brevoSms_(tel, smsTestoInvito_('giordano', SERATA.sito + 'invito/?t=prova'), 'prova');
+  const r = brevoSms_(tel, smsTestoProva_(), 'prova');
   ui.alert(r.ok ? 'SMS di prova mandato a ' + tel + '. Controlla il telefono: se arriva da "' + smsMittente_() + '" va tutto bene; se arriva da un numero strano, il nome mittente non è stato accettato.' +
     (r.crediti != null ? '\nCrediti SMS rimasti: ' + r.crediti + '.' : '') : 'Brevo non ha mandato l\'SMS:\n' + r.errore + '\n\nSe parla di crediti, compra crediti SMS su Brevo; se parla del mittente, cambia nome con "Collega SMS Brevo".');
 }
