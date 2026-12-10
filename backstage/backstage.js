@@ -3,6 +3,10 @@
   const f = $('modulo');
   const err = $('errore');
   const btn = $('invia');
+  // dalla chiusura della lista (mezzanotte) il backstage è dai 25 anni in su, prima dai 23
+  const CHIUSURA = Date.parse('2026-12-11T00:00:00+01:00');
+  const etaMin = () => (Date.now() >= CHIUSURA ? 25 : 23);
+  const etaTesto = document.getElementById('eta-testo'); if (etaTesto) etaTesto.textContent = etaMin();
   const eta = (iso) => {                      // anni compiuti il giorno della serata
     const [a, m, g] = iso.split('-').map(Number);
     return 2026 - a - ((11 < m || (11 === m && 14 < g)) ? 1 : 0);
@@ -83,7 +87,7 @@
     if (!d.nome) return sbagliato('nome', 'scrivi il nome.');
     if (!d.cognome) return sbagliato('cognome', 'scrivi il cognome.');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d.nascita)) return sbagliato('nascita', 'manca la data di nascita.');
-    if (eta(d.nascita) < 23) return esito('non ancora.', 'il backstage è dai 23 anni in su.');
+    if (eta(d.nascita) < etaMin()) return esito('non ancora.', `il backstage è dai ${etaMin()} anni in su.`);
     if (d.telefono.replace(/\D/g, '').length < 8) return sbagliato('telefono', 'controlla il numero.');
     if (!d.informativa) return sbagliato('informativa', 'devi accettare l\'informativa.');
     sbagliato(null, '');
@@ -94,7 +98,7 @@
     if (r.ok) return esito('richiesta ricevuta.', 'ti scriviamo su whatsapp per confermare. il backstage è a pagamento: minimo 30 € a persona. poi arriva il pass d\'oro. 😈');
     const msg = {
       pieno: () => esito('posti finiti.', 'il backstage è al completo.'),
-      eta: () => esito('non ancora.', 'il backstage è dai 23 anni in su.'),
+      eta: () => esito('non ancora.', `il backstage è dai ${r.min || etaMin()} anni in su.`),
       nascita: () => sbagliato('nascita', 'controlla la data di nascita.'),
       campi: () => sbagliato('nome', 'scrivi nome e cognome.'),
       telefono: () => sbagliato('telefono', 'controlla il numero.'),

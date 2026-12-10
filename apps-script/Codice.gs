@@ -12,6 +12,8 @@ const SERATA = {
   dataISO: '2026-12-12',             // giorno della serata (per calcolare l'età)
   etaMinima: 23,                     // per entrare alla serata
   etaIscrizione: 21,                 // per iscriversi alla lista
+  chiusuraLista: '2026-12-11T00:00:00+01:00',  // da qui la lista pista si chiude da sola e il backstage passa a etaBackstage
+  etaBackstage: 25,                  // età minima del backstage dopo la chiusura della lista
   capienza: 450,                     // totale, staff compreso
   staffPrevisto: 20,
   confermeMax: 400,                  // oltre questo numero: "posti finiti."
@@ -153,7 +155,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-29o';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-29p';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -240,7 +242,13 @@ function iscrivi_(r) {
 }
 
 function listaAperta_() {
+  if (Date.now() >= Date.parse(SERATA.chiusuraLista)) return false;   // chiusura automatica a mezzanotte
   return PropertiesService.getScriptProperties().getProperty('LISTA') === 'aperta';
+}
+
+// età minima del backstage: 23 fino alla chiusura della lista, poi 25
+function etaMinBackstage_() {
+  return Date.now() >= Date.parse(SERATA.chiusuraLista) ? SERATA.etaBackstage : SERATA.etaMinima;
 }
 
 // ---------------------------------------------------------------- invito
@@ -1991,7 +1999,7 @@ function prenotaBackstage_(r) {
   if (r.informativa !== true) return { ok: false, errore: 'informativa' };
   const eta = eta_(nascita, SERATA.dataISO);
   if (!(eta >= 0) || eta > 99) return { ok: false, errore: 'nascita' };
-  if (eta < SERATA.etaMinima) return { ok: false, errore: 'eta' };
+  if (eta < etaMinBackstage_()) return { ok: false, errore: 'eta', min: etaMinBackstage_() };
 
   const righe = datiBk_();
   const cifre = (v) => String(v || '').replace(/\D/g, '').replace(/^39(?=3\d{8,9}$)/, '');

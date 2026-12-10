@@ -158,9 +158,16 @@
   <p class="frase">dicembre ghiaccia tutto,<br>tranne noi. <span role="img" aria-label="fuoco">🔥</span></p>
   <p class="quando" style="margin-bottom:1.5rem"><time datetime="2026-12-12T23:30+01:00">sabato 12/12 · 23:30</time></p>
   <div class="azioni">
-    <a class="invito" href="lista/">richiedi il tuo invito</a>
+    <a class="invito" id="b-lista" href="lista/">richiedi il tuo invito</a>
     <a class="invito oro" href="backstage/">prenota il tuo backstage</a>
   </div>
+  <script>
+  // dalla mezzanotte la lista è chiusa: resta solo il backstage (25+)
+  if (Date.now() >= Date.parse('2026-12-11T00:00:00+01:00')) {
+    var bl = document.getElementById('b-lista');
+    if (bl) { var n = document.createElement('p'); n.className = 'quando'; n.style.margin = '0'; n.textContent = 'lista chiusa. resta aperto il backstage, dai 25 anni. 😈'; bl.parentNode.replaceChild(n, bl); }
+  }
+  </script>
   <p class="firma">
 <!-- CODICE -->
 <svg class="codice" xmlns="http://www.w3.org/2000/svg" viewBox="-60 -70 550 250" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-labelledby="codice-t">
