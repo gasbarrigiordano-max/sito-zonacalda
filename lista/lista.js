@@ -52,7 +52,7 @@
     prossima = si;
     document.getElementById('titolo').textContent = si ? 'la prossima volta' : 'guest list';
     const finita = Date.now() >= Date.parse('2026-12-13T06:00:00+01:00');
-    document.getElementById('intro').textContent = si ? (finita ? 'la serata è finita. ' : 'la lista per sabato è chiusa. ') + 'lasciaci i tuoi dati: appena apriamo la lista della prossima ti avvisiamo noi.'
+    document.getElementById('intro').textContent = si ? (finita ? 'la serata è finita. ' : 'la lista per sabato è chiusa: sold out. 😈 ') + 'lasciaci i tuoi dati: appena apriamo la lista della prossima ti avvisiamo noi.'
       : 'richiedi il tuo accesso ed attendi il tuo invito personale al nostro party.';
     document.getElementById('l-prossime').hidden = si;
     document.getElementById('avviso-invito').textContent = si ? 'niente panico: ti scriviamo noi, per sms o mail. controlla anche nello spam. 😈'
