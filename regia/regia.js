@@ -555,6 +555,13 @@
     f.elements.eta.hidden = st; f.elements.email.hidden = st; metti('testo-piu', st ? 'una persona dello staff che aggiungi a mano: è subito registrata e ti do il suo pass con il QR. bastano nome e cognome.' : 'un ospite che aggiungi a mano: entra già confermato e ti do subito il QR. bastano nome e cognome.');
     if (!f.hidden) { f.scrollIntoView({ block: 'center' }); f.elements.nome.focus(); }
   });
+  // "+ aggiungi staff" dalla schermata principale: apre l'elenco dello staff registrato e subito il modulo
+  $('staff-aggiungi').addEventListener('click', async () => {
+    const el = document.querySelector('.n.apre[data-tipo="staff"][data-stati="registrato"]');
+    const p = apriNomi(el);
+    $('f-piu').hidden = true; $('piu-nomi').click();
+    await p;
+  });
   $('annulla-piu').addEventListener('click', () => { $('f-piu').hidden = true; $('f-piu').reset(); metti('err-piu', ''); });
   const ERRORI_PIU = { pieno: 'la lista dei confermati è piena: non aggiunto.', campi: 'servono nome e cognome.', telefono: 'il numero non sembra giusto: controllalo o lascialo vuoto.', email: 'la mail non sembra giusta: controllala o lasciala vuota.', non_abilitato: 'manca il foglio "staff": usa Prepara il foglio.', eta: 'l\'età deve essere un numero tra 14 e 99, o vuota.' };
   let salvandoPiu = false;
