@@ -283,7 +283,10 @@
   // staff: il QR del pass di chi si è registrato (il link viene dall'elenco invii)
   let inviiStaff = new Map();
   const chiaveNome = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
-  const azioneStaff = (x) => { const s = inviiStaff.get(chiaveNome(x.nome)); return s ? `<span class="due">${tastoQr(s.testo)}</span>` : ''; };
+  const azioneStaff = (x) => {
+    if (x.stato === 'abilitato' && typeof x.n === 'string') return `<button class="spunta conferma az-staff-reg" data-n="${esc(x.n)}" data-c="${esc(x.c || '')}" data-tel="${esc(x.tel || '')}">registra</button>`;   // non ancora registrato: lo registri tu
+    const s = inviiStaff.get(chiaveNome(x.nome)); return s ? `<span class="due">${tastoQr(s.testo)}</span>` : '';
+  };
   const caricaInviiStaff = async () => {
     const usa = (r) => { if (r && r.ok && r.invii) { inviiStaff = new Map((r.invii.staff || []).map((s) => [chiaveNome(s.nome), s])); return true; } return false; };
     const g = giaVisto('invii'); if (usa(g) && tipoNomi === 'staff') disegnaNomi();
@@ -503,6 +506,27 @@
     disegnaNomi();
     return true;
   };
+  // staff "non ancora registrati": "registra" lo registra al posto suo e ti dà subito il pass con il QR
+  $('lista-nomi').addEventListener('click', async (e) => {
+    const b = e.target.closest('.az-staff-reg');
+    if (!b || b.disabled) return;
+    const nomeCompleto = (b.dataset.n + ' ' + b.dataset.c).trim();
+    if (!confirm('registro ' + nomeCompleto + ' come staff? ti do subito il suo pass con il QR.')) return;
+    if (window.zcPrecarica) zcPrecarica();
+    b.disabled = true; b.textContent = 'registro…';
+    const r = await api({ op: 'aggiungistaff', nome: b.dataset.n, cognome: b.dataset.c, telefono: b.dataset.tel || '' });
+    if (r && r.ok && r.aggiunto) {
+      const p = r.persona;
+      nomi = nomi.filter((y) => !(y.stato === 'abilitato' && y.n === b.dataset.n && y.c === b.dataset.c));
+      aggiunti.add(p.id);
+      mostraQrOspite(p, r);
+      vecchio('nomi-staff-abilitato', 'nomi-staff-registrato', 'nomi-staff-entrato'); vecchio('invii'); caricaInviiStaff(); aggiorna();
+      disegnaNomi();
+    } else {
+      b.disabled = false; b.textContent = 'registra';
+      alert(r && r.errore === 'esiste' ? nomeCompleto + ' è già registrato.' : r && r.errore === 'telefono' ? 'il numero di ' + nomeCompleto + ' nel foglio non sembra giusto: correggilo e riprova.' : r && r.ok ? 'serve il codice nuovo del foglio (serata-29q).' : 'il foglio non ha risposto: controlla nel foglio prima di riprovare.');
+    }
+  });
   $('lista-nomi').addEventListener('click', async (e) => {
     const b = e.target.closest('.az-bk');
     if (!b) return;

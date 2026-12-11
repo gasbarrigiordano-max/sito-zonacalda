@@ -155,7 +155,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-29p';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-29q';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -2554,7 +2554,7 @@ function nomiRegia_(r) {
       .map((x) => ({ nome: x[CB.nome] + ' ' + x[CB.cognome], eta: anni(x[CB.nascita]), tel: tel(x[CB.telefono]), stato: x[CB.stato], ora: ora(x[CB.entrato_il]), pagato: !!x[CB.pagato], g: genere_(x[CB.nome]) }));
   } else if (r.tipo === 'staff') {
     out = datiStaff_().filter((x) => x[CS.nome] && stati.includes(x[CS.stato]))
-      .map((x) => ({ id: String(x[CS.id] || ''), nome: x[CS.nome] + ' ' + x[CS.cognome], tel: tel(x[CS.telefono]), stato: x[CS.stato], ora: ora(x[CS.entrato_il]), g: genere_(x[CS.nome]) }));
+      .map((x) => ({ id: String(x[CS.id] || ''), nome: x[CS.nome] + ' ' + x[CS.cognome], tel: tel(x[CS.telefono]), stato: x[CS.stato], ora: ora(x[CS.entrato_il]), g: genere_(x[CS.nome]), n: String(x[CS.nome]), c: String(x[CS.cognome]) }));
   } else if (r.tipo === 'genere') {                     // chi è dentro, uomini / donne / incerti
     const g = String(r.g || '');
     out = lista().filter((x) => x[C.stato] === 'entrato').map((x) => [x[C.nome], x[C.cognome], x[C.nascita], x[C.entrato_il], 'pista'])
