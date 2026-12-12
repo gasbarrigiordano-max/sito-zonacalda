@@ -80,7 +80,7 @@
   .r-dove.pista { color: #8fd0ff; border-color: #2c4a63; } .r-dove.backstage { color: #ffd77a; border-color: #6b5016; } .r-dove.staff { color: #b9f0c8; border-color: #2c5a3d; }
   .cerca-bk { width: 100%; margin: .5rem 0 .75rem; }
   .barra-nomi { display: flex; gap: .5rem; align-items: center; margin: .25rem 0 .5rem; }
-  .barra-nomi[hidden], .f-piu[hidden], .piu[hidden] { display: none; }
+  .barra-nomi[hidden], .f-piu[hidden], .piu[hidden], #scelta-piu[hidden] { display: none !important; }
   .ordine { display: flex; flex: 1; gap: .4rem; }
   .ordine button { flex: 1; min-height: 42px; border-radius: 10px; border: 1px solid #3a3636; background: #161414; color: var(--testo); font: inherit; font-size: .85rem; cursor: pointer; }
   .ordine button[aria-pressed="true"] { background: #ff2634; border-color: #ff2634; color: #fff; font-weight: 700; }
@@ -190,6 +190,7 @@
   </section>
 
   <section id="pannello" hidden>
+    <button type="button" class="piu" id="piu-home" aria-label="aggiungi una persona" title="aggiungi una persona">+</button>
     <div class="barra a-barra">
       <img src="../assets/zonacalda-logo-sito.svg" width="1244" height="544" alt="ZONACALDA">
       <small>aggiornato alle <span id="agg">--:--</span><br><a href="#" id="esci">esci</a></small>
@@ -297,6 +298,15 @@
       <ol class="nomi" id="lista-nomi"><li>carico…</li></ol>
     </div>
   </section>
+
+  <div id="scelta-piu" hidden style="position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:1rem">
+    <div style="background:#161414;border:1px solid #3a3636;border-radius:16px;padding:1.2rem;width:100%;max-width:320px;display:grid;gap:.6rem;text-align:center">
+      <p style="margin:0 0 .3rem">chi aggiungi?</p>
+      <button type="button" class="bottone" data-s="lista">pista</button>
+      <button type="button" class="bottone" data-s="backstage" style="background:#3a2a05;border:1px solid #e2b84a;color:#ffd77a">backstage</button>
+      <button type="button" class="bottone" data-s="no" style="background:#161414;border:1px solid #3a3636;color:var(--testo)">annulla</button>
+    </div>
+  </div>
 
   <section id="vista-invii" hidden>
     <button class="indietro" id="chiudi-invii">← riepilogo</button>

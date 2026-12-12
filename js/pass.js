@@ -26,7 +26,7 @@
     'sabato *12 dicembre* · dalle *23:30*',
     'palazzo podestà · via dei prati 4, civitavecchia',
     '',
-    'accesso al *backstage*, dietro la console.',
+    'accesso al *backstage*, dietro la consolle.',
     '',
     'pass personale, valido per una persona.',
     'porta un documento d\'identità. 23+.',

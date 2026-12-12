@@ -585,12 +585,12 @@
     $('oq-foto').hidden = true; $('oq-foto').removeAttribute('src'); $('oq-tieni').hidden = true; $('oq-salva').hidden = true; $('oq-copiafoto').hidden = true;
     $('oq-qr').hidden = false; $('oq-sotto').hidden = false;
     try { const q = qrcode(0, 'M'); q.addData(r.token); q.make(); $('oq-qr').innerHTML = q.createSvgTag(6, 0); } catch (e) { $('oq-qr').textContent = r.pass; }
-    $('oq-invii').innerHTML = r.sms && r.sms.tel ? dueInvii('', '', r.sms.tel, r.sms.testo, p.id ? { tipo: p.staff ? 'staff' : 'confermato', id: p.id } : null) : '<span class="piccoli">senza numero: salva il pass e mandaglielo tu, o copia il link.</span>';
+    $('oq-invii').innerHTML = r.sms && r.sms.tel ? dueInvii('', '', r.sms.tel, r.sms.testo, p.id ? { tipo: p.staff ? 'staff' : p.backstage ? 'backstage' : 'confermato', id: p.id } : null) : '<span class="piccoli">senza numero: salva il pass e mandaglielo tu, o copia il link.</span>';
     $('oq-copia').dataset.link = r.pass || '';
     $('ospite-qr').hidden = false;
-    const nomeFile = (p.staff ? 'zonacalda-staff-' : 'zonacalda-invito-') + String(p.nome || 'ospite').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.png';
+    const nomeFile = (p.staff ? 'zonacalda-staff-' : p.backstage ? 'zonacalda-backstage-' : 'zonacalda-invito-') + String(p.nome || 'ospite').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.png';
     if (!window.zcPass) return;
-    zcPass({ token: r.token, nome: p.nome, staff: !!p.staff }).then((foto) => {
+    zcPass({ token: r.token, nome: p.nome, staff: !!p.staff, backstage: !!p.backstage }).then((foto) => {
       if ($('ospite-qr').hidden || $('oq-nome').textContent !== maiuscole(p.nome)) return;       // nel frattempo l'hai chiusa o ne hai aggiunto un altro
       fotoOspite = foto;
       $('oq-foto').src = URL.createObjectURL(foto); $('oq-foto').hidden = false; $('oq-qr').hidden = true; $('oq-sotto').hidden = true;
@@ -608,9 +608,22 @@
   $('piu-nomi').addEventListener('click', () => {
     if (window.zcPrecarica) zcPrecarica();                 // font e logo del pass si caricano già adesso
     const f = $('f-piu'); f.hidden = !f.hidden; metti('err-piu', '');
-    const st = tipoNomi === 'staff';                       // nello staff bastano nome, cognome e (se c'è) il numero
-    f.elements.eta.hidden = st; f.elements.email.hidden = st; metti('testo-piu', st ? 'una persona dello staff che aggiungi a mano: è subito registrata e ti do il suo pass con il QR. bastano nome e cognome.' : 'un ospite che aggiungi a mano: entra già confermato e ti do subito il QR. bastano nome e cognome.');
+    const st = tipoNomi === 'staff' || tipoNomi === 'backstage';   // nello staff e nel backstage bastano nome, cognome e (se c'è) il numero
+    f.elements.eta.hidden = st; f.elements.email.hidden = st; metti('testo-piu', tipoNomi === 'backstage' ? 'una prenotazione backstage che aggiungi a mano: è subito confermata e ti do il suo pass d\'oro con il QR. bastano nome e cognome.' : st ? 'una persona dello staff che aggiungi a mano: è subito registrata e ti do il suo pass con il QR. bastano nome e cognome.' : 'un ospite che aggiungi a mano: entra già confermato e ti do subito il QR. bastano nome e cognome.');
     if (!f.hidden) { f.scrollIntoView({ block: 'center' }); f.elements.nome.focus(); }
+  });
+  // "+" tondo della schermata principale: scegli pista o backstage, si apre l'elenco dei confermati e subito il modulo
+  $('piu-home').addEventListener('click', () => { $('scelta-piu').hidden = false; });
+  $('scelta-piu').addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-s]');
+    if (!b && e.target !== $('scelta-piu')) return;
+    $('scelta-piu').hidden = true;
+    const s = b && b.dataset.s;
+    if (!s || s === 'no') return;
+    const el = document.querySelector('.n.apre[data-tipo="' + s + '"][data-stati="confermato"]');
+    const aperto = apriNomi(el);
+    $('f-piu').hidden = true; $('piu-nomi').click();
+    await aperto;
   });
   // "+ aggiungi staff" dalla schermata principale: apre l'elenco dello staff registrato e subito il modulo
   $('staff-aggiungi').addEventListener('click', async () => {
@@ -620,7 +633,7 @@
     await p;
   });
   $('annulla-piu').addEventListener('click', () => { $('f-piu').hidden = true; $('f-piu').reset(); metti('err-piu', ''); });
-  const ERRORI_PIU = { pieno: 'la lista dei confermati è piena: non aggiunto.', campi: 'servono nome e cognome.', telefono: 'il numero non sembra giusto: controllalo o lascialo vuoto.', email: 'la mail non sembra giusta: controllala o lasciala vuota.', non_abilitato: 'manca il foglio "staff": usa Prepara il foglio.', eta: 'l\'età deve essere un numero tra 14 e 99, o vuota.' };
+  const ERRORI_PIU = { pieno: tipoNomi === 'backstage' ? 'i posti del backstage sono finiti: non aggiunto.' : 'la lista dei confermati è piena: non aggiunto.', campi: 'servono nome e cognome.', telefono: 'il numero non sembra giusto: controllalo o lascialo vuoto.', email: 'la mail non sembra giusta: controllala o lasciala vuota.', non_abilitato: 'manca il foglio "staff": usa Prepara il foglio.', non_attivo: 'manca il foglio "backstage": usa Prepara il foglio backstage.', eta: 'l\'età deve essere un numero tra 14 e 99, o vuota.' };
   let salvandoPiu = false;
   $('f-piu').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -628,14 +641,15 @@
     const f = $('f-piu'), v = (k) => f.elements[k].value.trim();
     if (!v('nome') || !v('cognome')) return metti('err-piu', ERRORI_PIU.campi);
     metti('err-piu', ''); salvandoPiu = true; $('invia-piu').disabled = true; metti('invia-piu', 'aggiungo…');
-    const staff = tipoNomi === 'staff';
-    const dati = staff ? { op: 'aggiungistaff', nome: v('nome'), cognome: v('cognome'), telefono: v('telefono') } : { op: 'aggiungilista', nome: v('nome'), cognome: v('cognome'), telefono: v('telefono'), eta: v('eta'), email: v('email') };
+    const staff = tipoNomi === 'staff', bk = tipoNomi === 'backstage';
+    const dati = bk ? { op: 'aggiungibk', nome: v('nome'), cognome: v('cognome'), telefono: v('telefono') } : staff ? { op: 'aggiungistaff', nome: v('nome'), cognome: v('cognome'), telefono: v('telefono') } : { op: 'aggiungilista', nome: v('nome'), cognome: v('cognome'), telefono: v('telefono'), eta: v('eta'), email: v('email') };
     let r = await api(dati);
     if (r && r.errore === 'esiste' && confirm(r.nome + ' è già nel foglio (' + r.stato + '). lo aggiungo lo stesso?')) r = await api(Object.assign({ forza: true }, dati));
     salvandoPiu = false; $('invia-piu').disabled = false; metti('invia-piu', 'aggiungi');
     if (r && r.ok && r.aggiunto) {
       const p = r.persona; aggiunti.add(p.id); ultimoAggiunto = p.id;
-      if (p.staff) { if ($('nomi-titolo').dataset.stati === 'registrato') nomi.push(p); }                     // compare tra i registrati, da entrare
+      if (p.backstage) { if (mostrati) mostrati.add(p.id); vecchio('nomi-bk', 'backstage', 'invii'); caricaBkNomi(['confermato']); }     // compare tra i confermati, da entrare
+      else if (p.staff) { if ($('nomi-titolo').dataset.stati === 'registrato') nomi.push(p); }                     // compare tra i registrati, da entrare
       else if (p.stato === 'confermato' && $('nomi-titolo').dataset.stati === 'confermato') nomi.push(p);           // compare tra i confermati
       else if (p.stato !== 'confermato' && $('nomi-titolo').dataset.stati === 'invitato') nomi.push(p);
       if (r.token) mostraQrOspite(p, r);
@@ -712,7 +726,7 @@
     $('mano').hidden = !(tipoNomi === 'staff' && el.dataset.stati === 'entrato');
     $('azzera-staff').hidden = $('mano').hidden; azzeraStato = ''; mostraAzzera();
     $('barra-nomi').hidden = tipoNomi !== 'lista'; impostaOrdine();                       // pista: ordine a–z / cronologico
-    $('piu-nomi').hidden = !((tipoNomi === 'lista' && (el.dataset.stati === 'invitato' || el.dataset.stati === 'confermato')) || tipoNomi === 'staff');     // "+" in "invitati" e in "confermati": l'ospite aggiunto è già confermato
+    $('piu-nomi').hidden = !((tipoNomi === 'lista' && (el.dataset.stati === 'invitato' || el.dataset.stati === 'confermato')) || tipoNomi === 'staff' || (tipoNomi === 'backstage' && el.dataset.stati === 'confermato'));     // "+" in "invitati" e in "confermati": l'ospite aggiunto è già confermato
     $('f-piu').hidden = true; $('f-piu').reset(); metti('err-piu', ''); ultimoAggiunto = '';
     if (!$('mano').hidden) { const d = mem.leggi('zc-regia-dati'); mano = (d && d.staff && d.staff.aMano) || 0; mostraMano(); }
     metti('nomi-titolo', el.dataset.titolo); $('nomi-titolo').dataset.stati = el.dataset.stati || '';

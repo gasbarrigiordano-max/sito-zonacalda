@@ -246,7 +246,7 @@
         vibra([80, 60, 80]); return;
       }
       box.className = 'scheda ok oro';
-      box.innerHTML = `<p class="grosso">OK · BACKSTAGE ★</p>${chi}<p style="color:var(--tenue);font-size:.85rem">controlla il documento: nome e data di nascita. accompagnalo dietro la console.</p><button class="bottone" data-entra="${esc(p.id)}">fai entrare ✓</button>`;
+      box.innerHTML = `<p class="grosso">OK · BACKSTAGE ★</p>${chi}<p style="color:var(--tenue);font-size:.85rem">controlla il documento: nome e data di nascita. accompagnalo dietro la consolle.</p><button class="bottone" data-entra="${esc(p.id)}">fai entrare ✓</button>`;
       vibra(60); return;
     }
     if (p.tipo === 'staff') {                            // pass staff: niente età, niente orari

@@ -155,7 +155,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-29t';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-29u';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -2288,6 +2288,7 @@ function regiaLavoro_(r, props) {
   if (r.op === 'sceglilista') return scegliDaRegia_(r);
   if (r.op === 'aggiungilista') return aggiungiDaRegia_(r);
   if (r.op === 'aggiungistaff') return aggiungiStaffDaRegia_(r);
+  if (r.op === 'aggiungibk') return aggiungiBkDaRegia_(r);
   if (r.op === 'conferma') {                        // richiesta → confermato (o indietro), dalla regia
     const sh = foglioBk_();
     const bk = datiBk_();
@@ -2597,6 +2598,37 @@ function aggiungiStaffDaRegia_(r) {
   const sms = testoSms_('staff', riga);
   return { ok: true, aggiunto: true, token, pass: SERATA.sito + 'staff/?t=' + token, sms: { tel, testo: sms },
     persona: { id, nome: nomeC + ' ' + cognomeC, tel, stato: 'registrato', ora: '', g: genere_(nomeC), staff: true } };
+}
+
+// la regia aggiunge una prenotazione backstage a mano: è subito "confermata", con il suo pass d'oro (QR) pronto. nome e cognome bastano
+function aggiungiBkDaRegia_(r) {
+  const nome = pulisci_(r.nome, 60), cognome = pulisci_(r.cognome, 60);
+  if (!nome || !cognome) return { ok: false, errore: 'campi' };
+  const telGrezzo = pulisci_(r.telefono, 30);
+  const telefono = telGrezzo ? normalizzaTelefono_(telGrezzo) : '';
+  if (telGrezzo && telefono.replace(/\D/g, '').length < 8) return { ok: false, errore: 'telefono' };
+  const sh = foglioBk_();
+  if (!sh) return { ok: false, errore: 'non_attivo' };
+  const righe = datiBk_().filter((x) => x[CB.nome]);
+  const n = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+  const cifre = (v) => String(v || '').replace(/\D/g, '').replace(/^39(?=3\d{8,9}$)/, '');
+  if (!r.forza) {
+    const gia = righe.find((x) => x[CB.stato] !== 'annullato' && ((n(x[CB.nome]) === n(nome) && n(x[CB.cognome]) === n(cognome)) ||
+      (telefono && cifre(x[CB.telefono]) && cifre(x[CB.telefono]) === cifre(telefono))));
+    if (gia) return { ok: false, errore: 'esiste', nome: gia[CB.nome] + ' ' + gia[CB.cognome], stato: gia[CB.stato] };
+    if (righe.filter((x) => x[CB.stato] !== 'annullato').length >= POSTI_BACKSTAGE) return { ok: false, errore: 'pieno' };
+  }
+  const token = 'b' + (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').slice(0, 31);
+  const id = 'b' + Utilities.getUuid().replace(/-/g, '').slice(0, 7);
+  const riga = new Array(COL_BK.length).fill('');
+  riga[CB.nome] = nome; riga[CB.cognome] = cognome; riga[CB.stato] = 'confermato';
+  riga[CB.telefono] = telefono ? "'" + telefono : '';
+  riga[CB.note] = 'aggiunto a mano dalla regia, confermato';
+  riga[CB.creato] = new Date(); riga[CB.confermato_il] = new Date();
+  riga[CB.id] = id; riga[CB.token] = token;
+  sh.appendRow(riga);
+  return { ok: true, aggiunto: true, token, pass: SERATA.sito + 'backstage/?t=' + token, sms: { tel: telefono, testo: testoSms_('backstage', riga) },
+    persona: { id, nome: nome + ' ' + cognome, tel: telefono, stato: 'confermato', ora: '', g: genere_(nome), backstage: true } };
 }
 
 // la regia rivede il pass (QR) di chi ha già confermato, per rimandarglielo. solo lettura: non cambia niente nel foglio
