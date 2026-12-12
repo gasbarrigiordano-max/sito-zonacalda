@@ -155,7 +155,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-29r';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-29s';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -1542,6 +1542,14 @@ function smsTestoBackstage_(nome, link) {
   const n = smsSenzaAccenti_(nome).toLowerCase() || 'ciao';
   return '😈 ' + n + ', sei nel backstage 🔥\n‼️ SCARICA IL TUO PASS ⬇️\n' + link;
 }
+function smsTestoConfermato_(nome, link) {
+  const n = smsSenzaAccenti_(nome).toLowerCase() || 'ciao';
+  return '😈 ' + n + ', sei in lista 🔥\n‼️ IL TUO INGRESSO ⬇️\n' + link;
+}
+function smsTestoStaff_(nome, link) {
+  const n = smsSenzaAccenti_(nome).toLowerCase() || 'ciao';
+  return '😈 ' + n + ', sei dello staff 🔥\n‼️ IL TUO PASS ⬇️\n' + link;
+}
 function smsTestoProva_() {                                 // chiaramente di prova: non somiglia a quello dei clienti (con emoji, per provare anche quelli)
   return 'PROVA zonacalda 😈 questo è un SMS di test, non è un invito. Se lo leggi, gli SMS funzionano 🔥 ' + SERATA.sito;
 }
@@ -1614,6 +1622,43 @@ function mandaSmsBackstage_(x) {
     SMS_GIA_[chiave] = true;
     return true;
   } catch (err) { console.error('sms backstage', err); return false; }
+}
+// il tasto "SMS Brevo" della regia: manda ora l'SMS a una persona (invito, ingresso, pass backstage o pass staff).
+// se quella persona l'ha già ricevuto, risponde "gia" e la regia chiede se rimandarlo (forza)
+function smsBrevoRegia_(r) {
+  if (!smsAttivo_()) return { ok: false, errore: 'spento' };
+  const tipo = String(r.tipo || ''), id = String(r.id || '').trim();
+  if (!id) return { ok: false, errore: 'persona' };
+  let x, tel, testo, chiave, tag = tipo;
+  if (tipo === 'invito' || tipo === 'confermato') {
+    x = dati_(foglio_()).find((y) => String(y[C.id]) === id);
+    if (!x || !String(x[C.token]).trim()) return { ok: false, errore: 'persona' };
+    if (tipo === 'confermato' && x[C.stato] !== 'confermato' && x[C.stato] !== 'entrato') return { ok: false, errore: 'stato', stato: x[C.stato] };
+    tel = normalizzaTelefono_(String(x[C.telefono] || '').replace(/^'/, ''));
+    const link = SERATA.sito + 'invito/?t=' + x[C.token];
+    testo = tipo === 'invito' ? smsTestoInvito_(x[C.nome], link) : smsTestoConfermato_(x[C.nome], link);
+    chiave = tipo === 'invito' ? id : 'cf-' + id;
+  } else if (tipo === 'backstage') {
+    x = datiBk_().find((y) => String(y[CB.id]) === id);
+    if (!x || !String(x[CB.token]).trim()) return { ok: false, errore: 'persona' };
+    tel = normalizzaTelefono_(String(x[CB.telefono] || '').replace(/^'/, ''));
+    testo = smsTestoBackstage_(x[CB.nome], SERATA.sito + 'backstage/?t=' + x[CB.token]);
+    chiave = 'bk-' + id;
+  } else if (tipo === 'staff') {
+    x = datiStaff_().find((y) => String(y[CS.id]) === id);
+    if (!x || !String(x[CS.token]).trim()) return { ok: false, errore: 'persona' };
+    tel = normalizzaTelefono_(String(x[CS.telefono] || '').replace(/^'/, ''));
+    testo = smsTestoStaff_(x[CS.nome], SERATA.sito + 'staff/?t=' + x[CS.token]);
+    chiave = 'st-' + id;
+  } else return { ok: false, errore: 'tipo' };
+  if (tel.replace(/\D/g, '').length < 10) return { ok: false, errore: 'numero' };
+  if (smsGiaMandato_(chiave) && r.forza !== true) return { ok: false, errore: 'gia' };
+  if (smsUsati_() >= smsLimite_()) return { ok: false, errore: 'limite' };
+  const b = brevoSms_(tel, testo, tag, true);
+  if (!b.ok) return { ok: false, errore: 'brevo', dettaglio: String(b.errore || ''), crediti: /credit|balance/i.test(String(b.errore || '')) };
+  foglioSms_().appendRow([new Date(), chiave, 'ok']); SMS_GIA_[chiave] = true;
+  if (tipo !== 'confermato') segnaInvio_({ tipo, id, si: true });                // come "mandato" nelle liste della regia
+  return { ok: true, smsbrevo: true, crediti: PropertiesService.getScriptProperties().getProperty('SMS_CREDITI') || '' };
 }
 function mandaSmsBackstageMancanti() {
   const ui = SpreadsheetApp.getUi(), p = PropertiesService.getScriptProperties();
@@ -2233,6 +2278,7 @@ function regiaLavoro_(r, props) {
     return { ok: true, aMano: n };
   }
   if (r.op === 'segna') return segnaInvio_(r);
+  if (r.op === 'smsbrevo') return smsBrevoRegia_(r);
   if (r.op === 'confermalista') return confermaDaRegia_(r);
   if (r.op === 'passlista') return passDaRegia_(r);
   if (r.op === 'invitalista') return invitaDaRegia_(r);

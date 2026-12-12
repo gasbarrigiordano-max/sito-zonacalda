@@ -174,8 +174,10 @@
   const linkSms = (tel, testo) => 'sms:' + tel.replace(/[^\d+]/g, '') + (iPhone ? '&' : '?') + 'body=' + encodeURIComponent(String(testo).replace(/\*/g, ''));
   // ogni invio ha due tasti: WhatsApp e SMS, stesso testo. toccare l'uno o l'altro segna la persona come fatta
   const linkWa = (tel, testo) => { let n = String(tel).replace(/\D/g, ''); if (n.length <= 10 && n[0] === '3') n = '39' + n; return 'https://wa.me/' + n + '?text=' + encodeURIComponent(testo); };
-  const dueInvii = (cls, attr, tel, testo) => `<a class="sms wa ${cls}" ${attr} href="${esc(linkWa(tel, testo))}" target="_blank" rel="noopener">WhatsApp</a>` +
-    `<a class="sms ${cls}" ${attr} href="${esc(linkSms(tel, testo))}">SMS</a>`;
+  // WhatsApp resta a mano (si apre l'app). "SMS Brevo" manda l'SMS da solo, dal foglio: b = { tipo, id } di chi lo riceve
+  const dueInvii = (cls, attr, tel, testo, b) => `<a class="sms wa ${cls}" ${attr} href="${esc(linkWa(tel, testo))}" target="_blank" rel="noopener">WhatsApp</a>` +
+    (b && b.id ? `<button type="button" class="sms brevo" data-bt="${esc(b.tipo)}" data-bi="${esc(b.id)}">SMS Brevo</button>`
+      : `<a class="sms ${cls}" ${attr} href="${esc(linkSms(tel, testo))}">SMS</a>`);
   // il link del pass (backstage o staff) è già dentro il testo del messaggio: da lì si apre il QR, senza chiedere niente al foglio
   const linkPass = (testo) => { const m = String(testo || '').match(/https?:\/\/\S+\/(?:backstage|staff)\/\?t=[A-Za-z0-9]+/); return m ? m[0] : ''; };
   const tastoQr = (testo) => { const u = linkPass(testo); return u ? `<a class="sms qr" href="${esc(u)}" target="_blank" rel="noopener">QR</a>` : ''; };
@@ -190,7 +192,7 @@
       const k = x.tipo + ':' + x.id;
       const b0 = chiediInv === k ? `<button class="sms chiedi" data-k="${esc(k)}" data-ok="1">togliere? ok</button>`
         : x.mandato ? `<button class="sms fatto" data-k="${esc(k)}">✓ mandato</button>`
-        : x.tel ? dueInvii('', `data-k="${esc(k)}"`, x.tel, x.testo) : '<span class="piccoli">manca il numero</span>';
+        : x.tel ? dueInvii('', `data-k="${esc(k)}"`, x.tel, x.testo, { tipo: x.tipo, id: x.id }) : '<span class="piccoli">manca il numero</span>';
       const b = `<span class="due">${tastoQr(x.testo)}${b0}</span>`;
       return `<li class="${x.mandato ? 'fatto' : ''}"><div class="chi"><b>${esc(maiuscole(x.nome))}</b><small>${esc(x.tel || '')}</small></div>${b}</li>`;
     }).join('') : '<li>' + (elenco.length ? 'tutti mandati. ✓' : 'nessuno.') + '</li>';
@@ -278,7 +280,7 @@
     if (!x.sms) return '';
     const qr = tastoQr(x.sms.testo);
     if (x.sms.mandato) return `<span class="due">${qr}<span class="sms fatto">✓ mandato</span></span>`;
-    return `<span class="due">${qr}${x.sms.tel ? dueInvii('az-bk', `data-id="${esc(x.id)}" data-az="sms"`, x.sms.tel, x.sms.testo) : ''}</span>`;
+    return `<span class="due">${qr}${x.sms.tel ? dueInvii('az-bk', `data-id="${esc(x.id)}" data-az="sms"`, x.sms.tel, x.sms.testo, { tipo: 'backstage', id: x.id }) : ''}</span>`;
   };
   // staff: il QR del pass di chi si è registrato (il link viene dall'elenco invii)
   let inviiStaff = new Map();
@@ -304,13 +306,13 @@
       if (f.attesa) return `<button class="spunta chiedi" disabled>${f.leggo ? 'carico…' : 'salvo…'}</button>`;
       if (f.pass) {                                       // pass di chi ha già confermato: si guarda il QR e, se serve, si rimanda
         const s = f.mandato ? '<span class="sms fatto">✓ mandato</span>'
-          : f.sms && f.sms.tel ? dueInvii('az-li', `data-id="${esc(x.id)}" data-az="sms"`, f.sms.tel, f.sms.testo) : '';
+          : f.sms && f.sms.tel ? dueInvii('az-li', `data-id="${esc(x.id)}" data-az="sms"`, f.sms.tel, f.sms.testo, { tipo: f.pass || !f.invito ? 'confermato' : 'invito', id: x.id }) : '';
         return `<span class="due"><a class="sms qr" href="${esc(f.pass)}" target="_blank" rel="noopener">vedi QR</a>${s}</span>`;
       }
       const qrSubito = f.invito ? `<button class="spunta az-li" data-id="${esc(x.id)}" data-az="qrsub">genera QR</button>` : '';   // dopo "invita": conferma dalla regia e mostra il QR, senza altri passaggi
       if (f.mandato) return `<span class="due">${qrSubito}<span class="sms fatto">✓ mandato</span></span>`;
-      if (qrSubito) return `<span class="due">${qrSubito}${f.sms && f.sms.tel ? dueInvii('az-li', `data-id="${esc(x.id)}" data-az="sms"`, f.sms.tel, f.sms.testo) : ''}</span>`;
-      return f.sms && f.sms.tel ? `<span class="due">${dueInvii('az-li', `data-id="${esc(x.id)}" data-az="sms"`, f.sms.tel, f.sms.testo)}</span>` : '<span class="sms fatto">✓ confermato</span>';
+      if (qrSubito) return `<span class="due">${qrSubito}${f.sms && f.sms.tel ? dueInvii('az-li', `data-id="${esc(x.id)}" data-az="sms"`, f.sms.tel, f.sms.testo, { tipo: f.pass || !f.invito ? 'confermato' : 'invito', id: x.id }) : ''}</span>`;
+      return f.sms && f.sms.tel ? `<span class="due">${dueInvii('az-li', `data-id="${esc(x.id)}" data-az="sms"`, f.sms.tel, f.sms.testo, { tipo: f.pass || !f.invito ? 'confermato' : 'invito', id: x.id })}</span>` : '<span class="sms fatto">✓ confermato</span>';
     }
     if (x.stato === 'confermato' && $('nomi-titolo').dataset.stati === 'confermato') return `<button class="spunta az-li" data-id="${esc(x.id)}" data-az="pass" data-ok="1">QR / pass</button>`;
     if (x.stato === 'in lista') return `<button class="spunta az-li" data-id="${esc(x.id)}" data-az="scegli" data-ok="1">da invitare</button>`;   // come cambiare lo stato nel foglio
@@ -395,7 +397,7 @@
         fattiLista.set(id, { pass: r.pass, sms: r.sms });
         vecchio('invii'); vecchiaLista(); aggiorna();
         const x = nomi.find((y) => y.id === id) || {}; x.stato = 'confermato';
-        mostraQrOspite({ nome: x.nome || '' }, { token: (r.pass.match(/[?&]t=([A-Za-z0-9]+)/) || [])[1] || '', pass: r.pass, sms: r.sms });
+        mostraQrOspite({ nome: x.nome || '', id }, { token: (r.pass.match(/[?&]t=([A-Za-z0-9]+)/) || [])[1] || '', pass: r.pass, sms: r.sms });
       } else {
         fattiLista.set(id, prima);
         alert(c && c.errore === 'pieno' ? 'non confermato: la lista dei confermati è piena.'
@@ -506,6 +508,37 @@
     disegnaNomi();
     return true;
   };
+  // "SMS Brevo": manda l'SMS adesso dal foglio e segna la persona come "mandato"
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest && e.target.closest('.sms.brevo');
+    if (!b) return;
+    e.stopPropagation(); e.preventDefault();
+    if (b.disabled) return;
+    const tipo = b.dataset.bt, id = b.dataset.bi;
+    const testoPrima = b.textContent;
+    b.disabled = true; b.textContent = 'invio…';
+    let r = await api({ op: 'smsbrevo', tipo, id });
+    if (r && r.errore === 'gia' && confirm('l\'SMS Brevo è già partito per questa persona. lo rimando?')) r = await api({ op: 'smsbrevo', tipo, id, forza: true });
+    if (r && r.smsbrevo) {
+      b.textContent = '✓ mandato'; b.classList.add('fatto'); b.classList.remove('brevo');
+      if (tipo !== 'confermato') {
+        ricordaSegnato(tipo, id, true); vecchio('invii');
+        const xi = invii && (invii.inviti || invii.invito || []).concat(invii.backstage || [], invii.staff || []).find((y) => y.tipo === tipo && y.id === id); if (xi) { xi.mandato = true; disegnaInvii(); }
+        const f = fattiLista.get(id); if (f && tipo === 'invito') { f.mandato = true; disegnaNomi(); }
+        const xn = nomi.find((y) => y.id === id); if (xn && xn.sms) { xn.sms.mandato = true; disegnaNomi(); }
+      } else { const f = fattiLista.get(id); if (f) { f.mandato = true; disegnaNomi(); } }
+      return;
+    }
+    b.disabled = false; b.textContent = testoPrima;
+    alert(!r ? 'il foglio non ha risposto. riprova.'
+      : r.errore === 'spento' ? 'gli SMS Brevo sono spenti: accendili dal menu del foglio ("Collega SMS Brevo").'
+      : r.errore === 'limite' ? 'tetto di SMS di oggi raggiunto: alzalo dal menu del foglio ("Collega SMS Brevo") o riprova domani.'
+      : r.errore === 'numero' ? 'il numero di questa persona non è valido: correggilo nel foglio.'
+      : r.errore === 'persona' ? 'non trovo questa persona nel foglio. ricarica l\'elenco.'
+      : r.errore === 'stato' ? 'non è ancora confermata (nel foglio risulta «' + (r.stato || '?') + '»).'
+      : r.errore === 'brevo' ? (r.crediti ? 'crediti SMS finiti: ricaricali su Brevo e riprova.' : 'Brevo non ha mandato l\'SMS: ' + (r.dettaglio || 'errore sconosciuto'))
+      : r.ok ? 'serve il codice nuovo del foglio (serata-29s).' : 'non mandato: riprova tra poco.');
+  }, true);
   // staff "non ancora registrati": "registra" lo registra al posto suo e ti dà subito il pass con il QR
   $('lista-nomi').addEventListener('click', async (e) => {
     const b = e.target.closest('.az-staff-reg');
@@ -552,7 +585,7 @@
     $('oq-foto').hidden = true; $('oq-foto').removeAttribute('src'); $('oq-tieni').hidden = true; $('oq-salva').hidden = true; $('oq-copiafoto').hidden = true;
     $('oq-qr').hidden = false; $('oq-sotto').hidden = false;
     try { const q = qrcode(0, 'M'); q.addData(r.token); q.make(); $('oq-qr').innerHTML = q.createSvgTag(6, 0); } catch (e) { $('oq-qr').textContent = r.pass; }
-    $('oq-invii').innerHTML = r.sms && r.sms.tel ? dueInvii('', '', r.sms.tel, r.sms.testo) : '<span class="piccoli">senza numero: salva il pass e mandaglielo tu, o copia il link.</span>';
+    $('oq-invii').innerHTML = r.sms && r.sms.tel ? dueInvii('', '', r.sms.tel, r.sms.testo, p.id ? { tipo: p.staff ? 'staff' : 'confermato', id: p.id } : null) : '<span class="piccoli">senza numero: salva il pass e mandaglielo tu, o copia il link.</span>';
     $('oq-copia').dataset.link = r.pass || '';
     $('ospite-qr').hidden = false;
     const nomeFile = (p.staff ? 'zonacalda-staff-' : 'zonacalda-invito-') + String(p.nome || 'ospite').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.png';
