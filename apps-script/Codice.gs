@@ -155,7 +155,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-29q';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-29r';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -541,6 +541,7 @@ function onOpen() {
     .addItem('Collega SMS Brevo (accendi)', 'collegaSms')
     .addItem('SMS Brevo: manda una prova', 'provaSms')
     .addItem('SMS Brevo: rimanda gli SMS d\'invito mancanti', 'rimandaSmsMancanti')
+    .addItem('SMS Brevo: manda il pass ai backstage confermati', 'mandaSmsBackstageMancanti')
     .addItem('SMS Brevo: stato e crediti', 'statoSms')
     .addItem('SMS Brevo: spegni', 'spegniSms')
     .addItem('Collega Telegram', 'collegaTelegram')
@@ -1537,6 +1538,10 @@ function smsTestoSollecito_(nome, link) {
   const n = smsSenzaAccenti_(nome).toLowerCase() || 'ciao';
   return n + ', il tuo posto ti aspetta. CONFERMA ORA: ' + link + '\nsenza conferma passa a un altro.';
 }
+function smsTestoBackstage_(nome, link) {
+  const n = smsSenzaAccenti_(nome).toLowerCase() || 'ciao';
+  return '😈 ' + n + ', sei nel backstage 🔥\n‼️ SCARICA IL TUO PASS ⬇️\n' + link;
+}
 function smsTestoProva_() {                                 // chiaramente di prova: non somiglia a quello dei clienti (con emoji, per provare anche quelli)
   return 'PROVA zonacalda 😈 questo è un SMS di test, non è un invito. Se lo leggi, gli SMS funzionano 🔥 ' + SERATA.sito;
 }
@@ -1591,6 +1596,56 @@ function mandaSmsInvito_(x, token) {
     SMS_GIA_[chiave] = true;
     return true;
   } catch (err) { console.error('sms invito', err); return false; }
+}
+
+// il pass del backstage per SMS, quando la prenotazione è confermata (dalla regia, o dal menu per chi hai confermato nel foglio). Un solo SMS per prenotazione
+function mandaSmsBackstage_(x) {
+  if (!smsAttivo_()) return false;
+  const tok = String(x[CB.token] || '').trim(), id = String(x[CB.id] || '').trim() || tok;
+  const chiave = 'bk-' + id;
+  const tel = normalizzaTelefono_(String(x[CB.telefono] || '').replace(/^'/, ''));
+  if (!tok || !id || tel.replace(/\D/g, '').length < 10) return false;
+  try {
+    if (smsGiaMandato_(chiave)) return false;
+    if (smsUsati_() >= smsLimite_()) return false;
+    const r = brevoSms_(tel, smsTestoBackstage_(x[CB.nome], SERATA.sito + 'backstage/?t=' + tok), 'backstage', true);
+    if (!r.ok) { console.error('sms backstage', r.errore); return false; }
+    foglioSms_().appendRow([new Date(), chiave, 'ok']);
+    SMS_GIA_[chiave] = true;
+    return true;
+  } catch (err) { console.error('sms backstage', err); return false; }
+}
+function mandaSmsBackstageMancanti() {
+  const ui = SpreadsheetApp.getUi(), p = PropertiesService.getScriptProperties();
+  if (!smsAttivo_()) return ui.alert('Gli SMS Brevo sono spenti: usa "Collega SMS Brevo (accendi)".');
+  SMS_GIA_ = null;
+  const tel = (x) => normalizzaTelefono_(String(x[CB.telefono] || '').replace(/^'/, ''));
+  const chiave = (x) => 'bk-' + (String(x[CB.id] || '').trim() || x[CB.token]);
+  const conf = datiBk_().filter((x) => x[CB.token] && x[CB.stato] === 'confermato' && tel(x).replace(/\D/g, '').length >= 10);
+  const mancanti = conf.filter((x) => !smsGiaMandato_(chiave(x)) && !x[CB.wa_inviato]);
+  const aMano = conf.filter((x) => !smsGiaMandato_(chiave(x)) && x[CB.wa_inviato]).length;
+  if (!mancanti.length) return ui.alert('Nessun SMS da mandare: tutti i backstage confermati con un numero valido l\'hanno già ricevuto' + (aMano ? ' (' + aMano + ' li hai segnati come mandati a mano)' : '') + '.');
+  const resta = Math.max(0, smsLimite_() - smsUsati_());
+  const r = ui.alert('Pass backstage per SMS', 'Mando il pass del backstage (con gli emoji, di solito 2 crediti ciascuno) a ' + mancanti.length + ' prenotazioni confermate che non lo hanno ricevuto.\n' +
+    (aMano ? aMano + ' li salto: li hai segnati come mandati a mano.\n' : '') +
+    'SMS ancora inviabili oggi: ' + resta + (resta < mancanti.length ? ' (meno di ' + mancanti.length + ': gli altri dopo, rilanciando questa voce).' : '.') +
+    '\nCrediti Brevo (ultimo invio): ' + (p.getProperty('SMS_CREDITI') || 'non noto') + '.\n\nProcedo?', ui.ButtonSet.YES_NO);
+  if (r !== ui.Button.YES) return;
+  p.deleteProperty('SMS_ERRORE');
+  const inizio = Date.now();
+  let mandati = 0, fermo = '';
+  for (let i = 0; i < mancanti.length; i++) {
+    if (Date.now() - inizio > 270000) { fermo = 'tempo'; break; }
+    if (smsUsati_() >= smsLimite_()) { fermo = 'limite'; break; }
+    if (mandaSmsBackstage_(mancanti[i])) { mandati++; continue; }
+    const err = p.getProperty('SMS_ERRORE');
+    if (err && /credit|balance/i.test(err)) { fermo = 'crediti'; break; }
+  }
+  const rimasti = mancanti.length - mandati;
+  const err = p.getProperty('SMS_ERRORE');
+  ui.alert('SMS mandati: ' + mandati + '.' + (rimasti ? '\nDa mandare ancora: ' + rimasti + (fermo === 'crediti' ? ' (crediti finiti: ricaricali su Brevo e rilancia questa voce).' :
+    fermo === 'limite' ? ' (tetto di oggi raggiunto: alza il limite con "Collega SMS Brevo" o rilancia domani).' : fermo === 'tempo' ? ' (tempo finito: rilancia questa voce).' : '.') : '') +
+    (err && !fermo ? '\nUltimo errore: ' + err : ''));
 }
 
 // "ti stiamo aspettando" solo per SMS (niente mail) a chi è invitato e non ha ancora risposto. Una volta al giorno a testa; si può rilanciare.
@@ -2194,6 +2249,7 @@ function regiaLavoro_(r, props) {
     if (!sh || i < 0) return { ok: false, errore: 'persona' };
     const st = bk[i][CB.stato];
     if (r.si && st === 'richiesta') scriviBk_(sh, i, { stato: 'confermato', confermato_il: bk[i][CB.confermato_il] || new Date() }, bk[i]);
+    if (r.si && st === 'richiesta') { const rg = bk[i]; dopo_(() => mandaSmsBackstage_(rg)); }       // conferma dalla regia: parte anche l'SMS con il pass (se gli SMS Brevo sono accesi)
     else if (!r.si && st === 'confermato') scriviBk_(sh, i, { stato: 'richiesta' }, bk[i]);
     return { ok: true, persone: elencoBkRegia_() };
   }
