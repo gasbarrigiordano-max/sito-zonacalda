@@ -66,6 +66,10 @@
     });
   }
 
+  // fuori dalle serate il backstage è chiuso: chi apre la pagina (senza un pass) lo legge. alla prossima serata si mette true (e lo stesso nel foglio: SERATA.backstageAperto)
+  const BACKSTAGE_APERTO = false;
+  if (!t && !BACKSTAGE_APERTO) esito('backstage.', 'il backstage riapre con la prossima serata. 😈');
+
   const sbagliato = (campo, msg) => {
     f.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
     if (campo) { f.elements[campo].setAttribute('aria-invalid', 'true'); f.elements[campo].focus(); }
@@ -98,6 +102,7 @@
     if (r.ok) return esito('richiesta ricevuta.', 'ti scriviamo su whatsapp per confermare. il backstage è a pagamento: minimo 30 € a persona. poi arriva il pass d\'oro. 😈');
     const msg = {
       pieno: () => esito('posti finiti.', 'il backstage è al completo.'),
+      chiuso: () => esito('backstage.', 'il backstage riapre con la prossima serata. 😈'),
       eta: () => esito('non ancora.', `il backstage è dai ${r.min || etaMin()} anni in su.`),
       nascita: () => sbagliato('nascita', 'controlla la data di nascita.'),
       campi: () => sbagliato('nome', 'scrivi nome e cognome.'),
