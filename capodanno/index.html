@@ -37,6 +37,10 @@
   textarea { min-height: 84px; resize: vertical; }
   select:focus, textarea:focus { outline: none; border-color: var(--rosso); box-shadow: 0 0 0 3px rgba(255, 38, 52, .25); }
   input[type=number] { width: 100%; min-height: 48px; padding: .7rem .85rem; font: inherit; font-size: 16px; color: var(--testo); background: #111; border: 1px solid #2c2a2a; border-radius: 10px; color-scheme: dark; }
+  .navetta { margin: 1.4rem 0 0; padding: 1.1rem 1rem; text-align: center; border: 1px solid #e6bd55; border-radius: 12px; background: rgba(230, 189, 85, .07); box-shadow: 0 0 18px rgba(230, 189, 85, .2); }
+  .navetta h2 { margin: 0 0 .3rem; color: #e6bd55; }
+  .navetta .costo { display: block; font-size: 1.7rem; font-weight: 700; color: var(--testo); margin: .1rem 0 .3rem; }
+  .navetta p { margin: 0; color: var(--tenue); font-size: .9rem; line-height: 1.45; }
   .ancora { text-align: center; margin: 1.2rem 0 0; }
   .ancora a { display: inline-block; }
 </style>
@@ -72,9 +76,13 @@
       <li><span>ingresso + buffet di dolci · 00:30</span><strong>29 €</strong></li>
       <li><span>luxury room doppia</span><strong>180 €</strong><small>bottiglia di benvenuto in camera</small></li>
       <li><span>luxury room tripla</span><strong>230 €</strong></li>
-      <li><span>navetta</span><strong>30 €</strong><small>chiedi a noi orari e partenza</small></li>
     </ul>
-    <p class="menu" style="margin-top:.8rem">parcheggio privato. pernottamento e servizio di trasporto inclusi nel prezzo, dove indicato.<br>
+    <div class="navetta">
+      <h2>🚌 navetta</h2>
+      <span class="costo">30 €</span>
+      <p>servizio a parte, da richiedere con il modulo qui sotto o chiamandoci. orari e partenza te li diciamo noi.</p>
+    </div>
+    <p class="menu" style="margin-top:1rem">parcheggio privato. pernottamento e servizio di trasporto inclusi nel prezzo, dove indicato.<br>
     dress code: abito curato ed elegante. il locale si riserva il diritto di selezione all'ingresso.</p>
   </section>
 
@@ -131,7 +139,7 @@
         </select>
       </label>
       <label class="spunta"><input type="checkbox" name="navetta">
-        <span>mi interessa la navetta (30 €).</span>
+        <span>🚌 mi interessa anche la navetta (30 €).</span>
       </label>
       <label>messaggio <span class="facoltativo">(facoltativo)</span>
         <textarea name="messaggio" maxlength="500" placeholder="tavolo, allergie, camere, domande…"></textarea>
