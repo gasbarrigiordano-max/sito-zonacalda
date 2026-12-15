@@ -137,6 +137,7 @@ function doPost(e) {
       case 'lista':    ris = { ok: true, aperta: listaAperta_() }; break;
       case 'staff':    ris = registraStaff_(req); break;
       case 'backstage': ris = prenotaBackstage_(req); break;
+      case 'capodanno': ris = richiestaCapodanno_(req); break;
       case 'pass':     ris = leggiPass_(req.token); break;
       default:         ris = { ok: false, errore: 'azione' };
     }
@@ -156,7 +157,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-29x';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-29y';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -1309,8 +1310,8 @@ function notifica_(oggetto, testo) {                     // true se è partita
 }
 
 // Riepiloghi: una mail ogni 10 iscritti in lista, ogni 5 prenotazioni backstage, ogni 5 staff registrati.
-const OGNI = { lista: 10, backstage: 5, staff: 5 };
-const TITOLO_RIEPILOGO = { lista: 'nuovi in lista', backstage: 'nuove prenotazioni backstage', staff: 'nuovi staff registrati' };
+const OGNI = { lista: 10, backstage: 5, staff: 5, capodanno: 3 };
+const TITOLO_RIEPILOGO = { lista: 'nuovi in lista', backstage: 'nuove prenotazioni backstage', staff: 'nuovi staff registrati', capodanno: 'richieste per capodanno' };
 function accoda_(tipo, riga, totale) { dopo_(() => accodaOra_(tipo, riga, totale)); }
 
 function accodaOra_(tipo, riga, totale) {
@@ -1347,7 +1348,7 @@ function mandaRiepiloghiOra() {
 
 // ---------------------------------------------------------------- Telegram
 // Le notifiche arrivano su Telegram, una per persona, in tempo reale. Il codice del bot non sta nel codice: lo salva "Collega Telegram".
-const TG_TITOLO = { lista: '🆕 in lista: ', backstage: '🍾 backstage: ', staff: '🛠️ staff registrato: ' };
+const TG_TITOLO = { lista: '🆕 in lista: ', backstage: '🍾 backstage: ', staff: '🛠️ staff registrato: ', capodanno: '🎆 capodanno, richiesta: ' };
 function telegramAttivo_() {
   const p = PropertiesService.getScriptProperties();
   return !!(p.getProperty('TG_TOKEN') && p.getProperty('TG_CHAT')) && p.getProperty('NOTIFICHE') !== 'no';
@@ -2087,6 +2088,53 @@ function aggiungiNota_(vecchia, nuova) {
 
 // ---------------------------------------------------------------- backstage
 // Prenotazione dalla pagina /backstage: una persona alla volta, 23+, al massimo POSTI_BACKSTAGE (le annullate non contano).
+// ---------------------------------------------------------------- capodanno a roma: richieste di informazioni
+// Il foglio "capodanno" si crea da solo alla prima richiesta. Una riga per richiesta; "stato" lo cambiate voi (da richiamare, risposto, prenotato…).
+const FOGLIO_CAPODANNO = 'capodanno';
+const COL_CAPO = ['ricevuto', 'nome', 'cognome', 'telefono', 'email', 'formula', 'persone', 'fascia_eta', 'navetta', 'messaggio', 'stato', 'note'];
+const FORMULE_CAPO = ['non so ancora', 'cena gala red carpet 149', 'cena gala gold 139', 'cena buffet 99', 'cena buffet 69', 'buffet dolci e brindisi 39', 'ingresso tavolo 23:00 (90)', 'ingresso 00:30 (29)', 'luxury room doppia 180', 'luxury room tripla 230'];
+function foglioCapodanno_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(FOGLIO_CAPODANNO);
+  if (!sh) {
+    sh = ss.insertSheet(FOGLIO_CAPODANNO);
+    sh.getRange(1, 1, 1, COL_CAPO.length).setValues([COL_CAPO]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    sh.getRange(2, 1, sh.getMaxRows() - 1, 1).setNumberFormat('dd/mm hh:mm');
+    ['telefono'].forEach((k) => sh.getRange(2, COL_CAPO.indexOf(k) + 1, sh.getMaxRows() - 1, 1).setNumberFormat('@'));
+  }
+  return sh;
+}
+function richiestaCapodanno_(r) {
+  if (r.sito) return { ok: true };                                // campo trappola per i bot
+  const nome = pulisci_(r.nome, 60), cognome = pulisci_(r.cognome, 60);
+  const telefono = normalizzaTelefono_(r.telefono);
+  const email = pulisci_(r.email, 120).toLowerCase();
+  if (!nome || !cognome) return { ok: false, errore: 'campi' };
+  if (telefono.replace(/\D/g, '').length < 8) return { ok: false, errore: 'telefono' };
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, errore: 'email' };
+  if (r.informativa !== true) return { ok: false, errore: 'informativa' };
+  const formula = FORMULE_CAPO.indexOf(String(r.formula)) >= 0 ? String(r.formula) : 'non so ancora';
+  const persone = Math.max(1, Math.min(60, parseInt(r.persone, 10) || 1));
+  const fascia = pulisci_(r.fascia, 30);
+  const navetta = r.navetta === true ? 'sì' : 'no';
+  const messaggio = pulisci_(r.messaggio, 500);
+  const sh = foglioCapodanno_();
+  const cifre = (v) => String(v || '').replace(/\D/g, '').replace(/^39(?=3\d{8,9}$)/, '');
+  const n = sh.getLastRow() - 1;
+  const righe = n > 0 ? sh.getRange(2, 1, n, COL_CAPO.length).getValues() : [];
+  const t = cifre(telefono), dieciMin = Date.now() - 10 * 60 * 1000;
+  // stessa persona, stessa richiesta, pochi minuti dopo: è un doppio tocco, non una richiesta nuova
+  if (righe.some((x) => cifre(x[3]) === t && x[0] && new Date(x[0]).getTime() > dieciMin && String(x[5]) === formula && Number(x[6]) === persone)) return { ok: true, gia: true };
+  const riga = new Array(COL_CAPO.length).fill('');
+  riga[0] = new Date(); riga[1] = nome; riga[2] = cognome; riga[3] = "'" + telefono; riga[4] = email;
+  riga[5] = formula; riga[6] = persone; riga[7] = fascia; riga[8] = navetta; riga[9] = messaggio; riga[10] = 'da rispondere';
+  sh.appendRow(riga);
+  accoda_('capodanno', (nome + ' ' + cognome).toLowerCase() + ', ' + persone + (persone === 1 ? ' persona' : ' persone') + ', ' + formula + (navetta === 'sì' ? ', navetta' : ''),
+    'tel ' + telefono + (fascia ? ' · età ' + fascia : '') + ' · totale richieste: ' + (righe.filter((x) => x[1]).length + 1));
+  return { ok: true };
+}
+
 function prenotaBackstage_(r) {
   if (r.sito) return { ok: true };                                // campo trappola per i bot
   if (!SERATA.backstageAperto) return { ok: false, errore: 'chiuso' };
