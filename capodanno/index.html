@@ -41,6 +41,10 @@
   .navetta h2 { margin: 0 0 .3rem; color: #e6bd55; }
   .navetta .costo { display: block; font-size: 1.7rem; font-weight: 700; color: var(--testo); margin: .1rem 0 .3rem; }
   .navetta p { margin: 0; color: var(--tenue); font-size: .9rem; line-height: 1.45; }
+  .scelte { border: 1px solid #2c2a2a; border-radius: 12px; padding: .9rem .9rem .5rem; margin: 0; display: grid; gap: .75rem; }
+  .scelte legend { padding: 0 .4rem; font-size: .9rem; color: var(--tenue); }
+  .scelte .spunta { padding: .15rem 0; }
+  .scelte .extra { margin-top: .2rem; padding-top: .8rem; border-top: 1px solid #2c2a2a; color: #e6bd55; }
   .ancora { text-align: center; margin: 1.2rem 0 0; }
   .ancora a { display: inline-block; }
 </style>
@@ -111,20 +115,19 @@
       <label>email <span class="facoltativo">(facoltativo)</span>
         <input type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" maxlength="120">
       </label>
-      <label>cosa ti interessa
-        <select name="formula" id="formula">
-          <option value="non so ancora">non so ancora, consigliatemi</option>
-          <option value="cena gala red carpet 149">cena di gran gala red carpet · 149 €</option>
-          <option value="cena gala gold 139">cena di gran gala gold · 139 €</option>
-          <option value="cena buffet 99">cena buffet con tavolo · 99 €</option>
-          <option value="cena buffet 69">cena buffet · 69 €</option>
-          <option value="buffet dolci e brindisi 39">buffet di dolci e brindisi di mezzanotte · 39 €</option>
-          <option value="ingresso tavolo 23:00 (90)">ingresso tavolo + buffet di dolci (23:00) · 90 €</option>
-          <option value="ingresso 00:30 (29)">ingresso + buffet di dolci (00:30) · 29 €</option>
-          <option value="luxury room doppia 180">luxury room doppia · 180 €</option>
-          <option value="luxury room tripla 230">luxury room tripla · 230 €</option>
-        </select>
-      </label>
+      <fieldset class="scelte" id="scelte">
+        <legend>cosa ti interessa <span class="facoltativo">(puoi sceglierne più di una)</span></legend>
+        <label class="spunta"><input type="checkbox" name="formule" value="cena gala red carpet 149"><span>cena di gran gala red carpet · 149 €</span></label>
+        <label class="spunta"><input type="checkbox" name="formule" value="cena gala gold 139"><span>cena di gran gala gold · 139 €</span></label>
+        <label class="spunta"><input type="checkbox" name="formule" value="cena buffet 99"><span>cena buffet con tavolo · 99 €</span></label>
+        <label class="spunta"><input type="checkbox" name="formule" value="cena buffet 69"><span>cena buffet · 69 €</span></label>
+        <label class="spunta"><input type="checkbox" name="formule" value="buffet dolci e brindisi 39"><span>buffet di dolci e brindisi di mezzanotte · 39 €</span></label>
+        <label class="spunta"><input type="checkbox" name="formule" value="ingresso tavolo 23:00 (90)"><span>ingresso tavolo + buffet di dolci (23:00) · 90 €</span></label>
+        <label class="spunta"><input type="checkbox" name="formule" value="ingresso 00:30 (29)"><span>ingresso + buffet di dolci (00:30) · 29 €</span></label>
+        <label class="spunta"><input type="checkbox" name="formule" value="luxury room doppia 180"><span>luxury room doppia · 180 €</span></label>
+        <label class="spunta"><input type="checkbox" name="formule" value="luxury room tripla 230"><span>luxury room tripla · 230 €</span></label>
+        <label class="spunta extra"><input type="checkbox" name="navetta"><span>🚌 navetta · 30 € a persona</span></label>
+      </fieldset>
       <label>quante persone
         <input type="number" name="persone" min="1" max="60" value="2" inputmode="numeric" required>
       </label>
@@ -137,9 +140,6 @@
           <option value="45+">45+</option>
           <option value="miste">miste</option>
         </select>
-      </label>
-      <label class="spunta"><input type="checkbox" name="navetta">
-        <span>🚌 mi interessa anche la navetta (30 € a persona).</span>
       </label>
       <label>messaggio <span class="facoltativo">(facoltativo)</span>
         <textarea name="messaggio" maxlength="500" placeholder="tavolo, allergie, camere, domande…"></textarea>
@@ -167,6 +167,6 @@
   <a class="tel" href="tel:+393518575000">info e prenotazioni<br><span>351 857 5000</span></a>
 </footer>
 <script src="../js/api.js?v=20261115"></script>
-<script src="capodanno.js?v=20261215a"></script>
+<script src="capodanno.js?v=20261215b"></script>
 </body>
 </html>

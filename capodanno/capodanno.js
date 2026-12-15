@@ -29,7 +29,7 @@
     btn.disabled = true; btn.textContent = 'invio…';
     const r = await zcApi({
       azione: 'capodanno', nome: v('nome'), cognome: v('cognome'), telefono: v('telefono'), email: v('email'),
-      formula: v('formula'), persone, fascia: v('fascia'), navetta: f.elements.navetta.checked,
+      formule: [...f.querySelectorAll('input[name=formule]:checked')].map((i) => i.value), persone, fascia: v('fascia'), navetta: f.elements.navetta.checked,
       messaggio: v('messaggio'), informativa: true, sito: v('sito'),
     });
     btn.disabled = false; btn.textContent = 'richiedi informazioni.';

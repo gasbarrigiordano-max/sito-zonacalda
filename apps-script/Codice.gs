@@ -2114,7 +2114,9 @@ function richiestaCapodanno_(r) {
   if (telefono.replace(/\D/g, '').length < 8) return { ok: false, errore: 'telefono' };
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, errore: 'email' };
   if (r.informativa !== true) return { ok: false, errore: 'informativa' };
-  const formula = FORMULE_CAPO.indexOf(String(r.formula)) >= 0 ? String(r.formula) : 'non so ancora';
+  // le scelte arrivano come elenco (selettore con più voci); "formula" singola resta valida per le richieste vecchie
+  const scelte = (Array.isArray(r.formule) ? r.formule : [r.formula]).map(String).filter((v, i, a) => FORMULE_CAPO.indexOf(v) > 0 && a.indexOf(v) === i);
+  const formula = scelte.length ? scelte.join(' + ') : 'non so ancora';
   const persone = Math.max(1, Math.min(60, parseInt(r.persone, 10) || 1));
   const fascia = pulisci_(r.fascia, 30);
   const navetta = r.navetta === true ? 'sì' : 'no';
