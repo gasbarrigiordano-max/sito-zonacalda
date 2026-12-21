@@ -4,12 +4,12 @@
   const err = $('errore');
   const btn = $('invia');
   // dalla chiusura della lista (mezzanotte) il backstage è dai 25 anni in su, prima dai 23
-  const CHIUSURA = Date.parse('2026-12-11T00:00:00+01:00');
+  const CHIUSURA = Date.parse('2099-01-01T00:00:00+01:00');   // nessuna chiusura automatica per questa serata
   const etaMin = () => (Date.now() >= CHIUSURA ? 25 : 23);
   const etaTesto = document.getElementById('eta-testo'); if (etaTesto) etaTesto.textContent = etaMin();
   const eta = (iso) => {                      // anni compiuti il giorno della serata
     const [a, m, g] = iso.split('-').map(Number);
-    return 2026 - a - ((11 < m || (11 === m && 14 < g)) ? 1 : 0);
+    return 2026 - a - ((12 < m || (12 === m && 26 < g)) ? 1 : 0);
   };
   const maiuscole = (s) => String(s || '').toLocaleLowerCase('it').replace(/(^|[\s'-])\p{L}/gu, (c) => c.toLocaleUpperCase('it'));
 
@@ -67,7 +67,7 @@
   }
 
   // fuori dalle serate il backstage è chiuso: chi apre la pagina (senza un pass) lo legge. alla prossima serata si mette true (e lo stesso nel foglio: SERATA.backstageAperto)
-  const BACKSTAGE_APERTO = false;
+  const BACKSTAGE_APERTO = true;
   if (!t && !BACKSTAGE_APERTO) esito('backstage.', 'il backstage riapre con la prossima serata. 😈');
 
   const sbagliato = (campo, msg) => {

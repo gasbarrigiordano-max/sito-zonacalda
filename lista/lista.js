@@ -1,5 +1,5 @@
 (() => {
-  const SERATA = '2026-12-12';
+  const SERATA = '2026-12-26';
   const ETA_MINIMA = 21;     // chi ha 21 o 22 anni si può registrare (il foglio lo segna); sul sito si scrive 23+
   const ETA_VISTA = 23;
   const f = document.getElementById('modulo');
@@ -51,7 +51,7 @@
   const modoProssima = (si) => {
     prossima = si;
     document.getElementById('titolo').textContent = si ? 'la prossima volta' : 'guest list';
-    const finita = Date.now() >= Date.parse('2026-12-13T06:00:00+01:00');
+    const finita = Date.now() >= Date.parse('2026-12-27T06:00:00+01:00');
     document.getElementById('intro').textContent = si ? (finita ? 'la serata è finita. ' : 'la lista per sabato è chiusa: sold out. 😈 ') + 'lasciaci i tuoi dati: appena apriamo la lista della prossima ti avvisiamo noi.'
       : 'richiedi il tuo accesso ed attendi il tuo invito personale al nostro party.';
     document.getElementById('l-prossime').hidden = si;
