@@ -157,7 +157,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-29z';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-30a';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -1793,9 +1793,24 @@ function provaSms() {
 }
 function statoSms() {
   const p = PropertiesService.getScriptProperties();
+  // crediti SMS letti adesso da Brevo (account → piani di tipo "sms"); se Brevo non risponde resta l'ultimo valore noto
+  let adesso = '';
+  try {
+    const chiave = p.getProperty('BREVO_KEY');
+    if (chiave) {
+      const r = UrlFetchApp.fetch('https://api.brevo.com/v3/account', { muteHttpExceptions: true, headers: { 'api-key': chiave, accept: 'application/json' } });
+      if (r.getResponseCode() === 200) {
+        const piani = (JSON.parse(r.getContentText()).plan || []).filter((x) => String(x.type).toLowerCase() === 'sms');
+        adesso = piani.length ? String(piani.reduce((t, x) => t + Number(x.credits || 0), 0)) : 'Brevo non mostra un saldo SMS';
+        if (piani.length) p.setProperty('SMS_CREDITI', adesso);
+      } else adesso = 'Brevo ha risposto ' + r.getResponseCode();
+    }
+  } catch (err) { adesso = 'non letti (' + err.message + ')'; }
   SpreadsheetApp.getUi().alert('SMS Brevo: ' + (p.getProperty('SMS_ATTIVO') === 'si' ? 'ACCESO' : 'spento') +
     '\nMittente: ' + smsMittente_() + '\nOggi: ' + smsUsati_() + ' / ' + smsLimite_() +
-    '\nCrediti SMS rimasti (ultimo invio): ' + (p.getProperty('SMS_CREDITI') || 'non noto') +
+    '\nCrediti SMS adesso: ' + (adesso || 'Brevo non collegato') +
+    '\nUltimo saldo noto dall\'ultimo invio: ' + (p.getProperty('SMS_CREDITI') || 'non noto') +
+    '\nUn SMS con emoji usa circa 8,7 crediti, uno senza circa 4,3.' +
     '\nUltimo errore: ' + (p.getProperty('SMS_ERRORE') || 'nessuno'));
 }
 function spegniSms() {
