@@ -50,9 +50,12 @@
   let prossima = false;
   const modoProssima = (si) => {
     prossima = si;
-    document.getElementById('titolo').textContent = si ? 'la prossima volta' : 'guest list';
+    const finitaOra = Date.now() >= Date.parse('2026-12-27T06:00:00+01:00');
+    const tit = document.getElementById('titolo');
+    tit.textContent = si ? (finitaOra ? 'la prossima volta' : 'sold out.') : 'guest list';
+    tit.style.color = si && !finitaOra ? 'var(--rosso)' : ''; tit.style.textShadow = si && !finitaOra ? '0 0 12px rgba(255,38,52,.8), 0 0 34px rgba(255,20,36,.5)' : '';
     const finita = Date.now() >= Date.parse('2026-12-27T06:00:00+01:00');
-    document.getElementById('intro').textContent = si ? (finita ? 'la serata è finita. ' : 'la lista per sabato è chiusa: sold out. 😈 ') + 'lasciaci i tuoi dati: appena apriamo la lista della prossima ti avvisiamo noi.'
+    document.getElementById('intro').textContent = si ? (finita ? 'la serata è finita. ' : 'la lista per sabato è chiusa. 😈 ') + 'lasciaci i tuoi dati: appena apriamo la lista della prossima ti avvisiamo noi.'
       : 'richiedi il tuo accesso ed attendi il tuo invito personale al nostro party.';
     document.getElementById('l-prossime').hidden = si;
     document.getElementById('avviso-invito').textContent = si ? 'niente panico: ti scriviamo noi, per sms o mail. controlla anche nello spam. 😈'

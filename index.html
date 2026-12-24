@@ -166,7 +166,12 @@
   // dalla mezzanotte del 25/12 la lista è chiusa (sold out): resta solo il backstage
   if (Date.now() >= Date.parse('2026-12-25T00:00:00+01:00')) {
     var bl = document.getElementById('b-lista');
-    if (bl) { var n = document.createElement('p'); n.className = 'quando'; n.style.margin = '0'; n.textContent = 'lista chiusa: sold out. 😈 resta aperto solo il backstage.'; bl.parentNode.replaceChild(n, bl); }
+    if (bl) {
+      var n = document.createElement('div'); n.style.textAlign = 'center'; n.style.margin = '.4rem 0 .2rem';
+      n.innerHTML = '<div style="font-size:clamp(3rem,15vw,4.2rem);font-weight:800;line-height:1;color:#ff2634;letter-spacing:.01em;text-shadow:0 0 10px rgba(255,38,52,.85),0 0 30px rgba(255,20,36,.6),0 0 60px rgba(255,20,36,.35)">sold out</div>' +
+        '<p class="quando" style="margin:.7rem 0 0">lista chiusa. resta aperto solo il backstage. 😈</p>';
+      bl.parentNode.replaceChild(n, bl);
+    }
   }
   </script>
   <p class="firma">
