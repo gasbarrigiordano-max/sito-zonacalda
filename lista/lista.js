@@ -137,4 +137,20 @@
     }[r.errore];
     if (msg) msg(); else sbagliato(null, 'qualcosa non va. riprova tra poco.');
   });
+
+  // conto alla rovescia fino alla chiusura della lista (mezzanotte del 25/12): solo finché si può chiedere l'invito
+  (() => {
+    const FINE = Date.parse('2026-12-25T00:00:00+01:00');
+    const box = document.getElementById('conto'), t = document.getElementById('conto-t');
+    if (!box || Date.now() >= FINE) return;
+    const p = (v) => (v < 10 ? '0' : '') + v;
+    const tick = () => {
+      const s = Math.max(0, Math.floor((FINE - Date.now()) / 1000));
+      if (s <= 0) { location.reload(); return; }
+      const g = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+      t.textContent = (g ? g + 'g ' : '') + p(h) + ':' + p(m) + ':' + p(s % 60);
+      box.hidden = prossima;                       // in modalità "sold out / prossima volta" il conto non serve
+    };
+    setInterval(tick, 1000); tick();
+  })();
 })();

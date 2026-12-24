@@ -163,16 +163,33 @@
     <a class="invito argento" href="capodanno/" style="margin-top:4.4rem">capodanno a roma 🔥</a>
   </div>
   <script>
-  // dalla mezzanotte del 25/12 la lista è chiusa (sold out): resta solo il backstage
-  if (Date.now() >= Date.parse('2026-12-25T00:00:00+01:00')) {
-    var bl = document.getElementById('b-lista');
-    if (bl) {
+  // la lista chiude a mezzanotte del 25/12: fino ad allora il conto alla rovescia, poi "sold out" e solo il backstage
+  (function () {
+    var FINE = Date.parse('2026-12-25T00:00:00+01:00');
+    function soldOut() {
+      var bl = document.getElementById('b-lista');
+      var c = document.getElementById('conto'); if (c) c.remove();
+      if (!bl) return;
       var n = document.createElement('div'); n.style.textAlign = 'center'; n.style.margin = '.4rem 0 .2rem';
       n.innerHTML = '<div style="font-size:clamp(3rem,15vw,4.2rem);font-weight:800;line-height:1;color:#ff2634;letter-spacing:.01em;text-shadow:0 0 10px rgba(255,38,52,.85),0 0 30px rgba(255,20,36,.6),0 0 60px rgba(255,20,36,.35)">sold out</div>' +
         '<p class="quando" style="margin:.7rem 0 0">lista chiusa. resta aperto solo il backstage. 😈</p>';
       bl.parentNode.replaceChild(n, bl);
     }
-  }
+    if (Date.now() >= FINE) return soldOut();
+    var az = document.querySelector('.azioni');
+    var c = document.createElement('div'); c.id = 'conto'; c.style.cssText = 'text-align:center;margin:0 0 1.1rem';
+    c.innerHTML = '<div style="color:#9b9696;font-size:.95rem">la lista chiude a mezzanotte</div>' +
+      '<div id="conto-t" style="font-size:clamp(2.2rem,11vw,3rem);font-weight:800;line-height:1.1;color:#ff2634;font-variant-numeric:tabular-nums;letter-spacing:.02em;text-shadow:0 0 10px rgba(255,38,52,.8),0 0 28px rgba(255,20,36,.5)"></div>';
+    az.parentNode.insertBefore(c, az);
+    var t = document.getElementById('conto-t');
+    function tick() {
+      var s = Math.max(0, Math.floor((FINE - Date.now()) / 1000));
+      if (s <= 0) { clearInterval(iv); return soldOut(); }
+      var g = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60, p = function (v) { return (v < 10 ? '0' : '') + v; };
+      t.textContent = (g ? g + 'g ' : '') + p(h) + ':' + p(m) + ':' + p(sec);
+    }
+    var iv = setInterval(tick, 1000); tick();
+  })();
   </script>
   <p class="firma">
 <!-- CODICE -->
