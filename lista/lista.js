@@ -1,6 +1,6 @@
 (() => {
   const SERATA = '2026-12-26';
-  const ETA_MINIMA = 21;     // chi ha 21 o 22 anni si può registrare (il foglio lo segna); sul sito si scrive 23+
+  const ETA_MINIMA = 23;     // sotto i 23 anni la richiesta non si può inviare (sul sito si scrive 23+)
   const ETA_VISTA = 23;
   const f = document.getElementById('modulo');
   const err = document.getElementById('errore');

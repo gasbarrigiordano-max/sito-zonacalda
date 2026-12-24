@@ -11,7 +11,7 @@
 const SERATA = {
   dataISO: '2026-12-26',             // giorno della serata (per calcolare l'età)
   etaMinima: 23,                     // per entrare alla serata
-  etaIscrizione: 21,                 // per iscriversi alla lista
+  etaIscrizione: 23,                 // per iscriversi alla lista (come per entrare: sotto i 23 la richiesta non viene salvata)
   chiusuraLista: '2099-01-01T00:00:00+01:00',  // da qui la lista pista si chiude da sola e il backstage passa a etaBackstage
   backstageAperto: true,             // fuori dalle serate le prenotazioni dalla pagina /backstage sono chiuse: alla prossima serata metti true
   etaBackstage: 25,                  // età minima del backstage dopo la chiusura della lista
@@ -157,7 +157,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-30a';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-30b';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -188,7 +188,7 @@ function iscrivi_(r) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(nascita)) return { ok: false, errore: 'nascita' };
   if (r.informativa !== true) return { ok: false, errore: 'informativa' };
 
-  // dai 21 anni si può chiedere: chi ha meno di 23 viene segnato nelle note, poi decide l'organizzatore
+  // dai 23 anni si può chiedere; chi ha meno non viene salvato
   const alGiorno = perProssima ? Utilities.formatDate(new Date(), 'Europe/Rome', 'yyyy-MM-dd') : SERATA.dataISO;   // per la prossima serata (data ancora ignota) l'età è quella di oggi
   const eta = eta_(nascita, alGiorno);
   if (!(eta >= 0) || eta > 99) return { ok: false, errore: 'nascita' };
