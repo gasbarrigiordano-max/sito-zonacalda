@@ -157,7 +157,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-30b';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-30c';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -239,7 +239,7 @@ function iscrivi_(r) {
   sh.appendRow(riga);
   accodaDoppioni_('lista', nome, cognome, telefono, email);
   accoda_('lista', (nome + ' ' + cognome).toLowerCase() + ', ' + eta + ' anni' + (eta < SERATA.etaMinima ? ' (meno di ' + SERATA.etaMinima + ')' : ''),
-    'in lista in tutto: ' + (righe.length + 1) + '\n' + contiPista_(righe));
+    'in lista in tutto: ' + (righe.filter((x) => (x[C.nome] || x[C.cognome]) && x[C.stato] !== 'escluso').length + 1) + '\n' + contiPista_(righe));   // come la regia: senza gli esclusi
   return { ok: true };
 }
 
