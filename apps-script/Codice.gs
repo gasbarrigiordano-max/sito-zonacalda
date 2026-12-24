@@ -12,9 +12,9 @@ const SERATA = {
   dataISO: '2026-12-26',             // giorno della serata (per calcolare l'età)
   etaMinima: 23,                     // per entrare alla serata
   etaIscrizione: 23,                 // per iscriversi alla lista (come per entrare: sotto i 23 la richiesta non viene salvata)
-  chiusuraLista: '2099-01-01T00:00:00+01:00',  // da qui la lista pista si chiude da sola e il backstage passa a etaBackstage
+  chiusuraLista: '2026-12-25T00:00:00+01:00',  // da qui la lista pista si chiude da sola e il backstage passa a etaBackstage
   backstageAperto: true,             // fuori dalle serate le prenotazioni dalla pagina /backstage sono chiuse: alla prossima serata metti true
-  etaBackstage: 25,                  // età minima del backstage dopo la chiusura della lista
+  etaBackstage: 23,                  // età minima del backstage dopo la chiusura della lista (per questa serata resta 23)
   capienza: 450,                     // totale, staff compreso
   staffPrevisto: 20,
   confermeMax: 450,                  // oltre questo numero: "posti finiti."
@@ -157,7 +157,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-30c';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-30d';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });

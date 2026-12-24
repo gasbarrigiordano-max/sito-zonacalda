@@ -3,9 +3,8 @@
   const f = $('modulo');
   const err = $('errore');
   const btn = $('invia');
-  // dalla chiusura della lista (mezzanotte) il backstage è dai 25 anni in su, prima dai 23
-  const CHIUSURA = Date.parse('2099-01-01T00:00:00+01:00');   // nessuna chiusura automatica per questa serata
-  const etaMin = () => (Date.now() >= CHIUSURA ? 25 : 23);
+  // il backstage è dai 23 anni in su, prima e dopo la chiusura della lista
+  const etaMin = () => 23;
   const etaTesto = document.getElementById('eta-testo'); if (etaTesto) etaTesto.textContent = etaMin();
   const eta = (iso) => {                      // anni compiuti il giorno della serata
     const [a, m, g] = iso.split('-').map(Number);
