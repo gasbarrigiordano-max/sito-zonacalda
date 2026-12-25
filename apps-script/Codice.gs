@@ -157,7 +157,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-30d';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-30e';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -201,6 +201,22 @@ function iscrivi_(r) {
     return { ok: true, gia: true };
   }
 
+  // blacklist: chi è stato eliminato dalla regia in passato non va tra gli iscritti né tra gli invitabili.
+  // la richiesta si salva come "escluso" (non compare nella regia, non si invita), la persona non lo sa
+  const bl = cercaBlacklist_(nome, cognome, telefono, email);
+  if (bl && bl.tipo !== 'nome') {
+    const rb = new Array(COL.length).fill('');
+    rb[C.creato] = new Date(); rb[C.id] = Utilities.getUuid().slice(0, 8);
+    rb[C.nome] = nome; rb[C.cognome] = cognome; rb[C.nascita] = "'" + nascita; rb[C.email] = email;
+    rb[C.telefono] = "'" + telefono; rb[C.instagram] = instagram ? '@' + instagram : '';
+    rb[C.fonte] = fonte; rb[C.prossime_serate] = perProssima ? 'sì' : 'no';
+    rb[C.stato] = 'escluso'; rb[C.note] = 'blacklist (' + bl.tipo + ' già in blacklist)';
+    sh.appendRow(rb);
+    accoda_('blacklist', (nome + ' ' + cognome).toLowerCase() + ', ' + eta + ' anni', 'salvata come esclusa: non compare in regia e non si invita');
+    return { ok: true };
+  }
+  const omonimo = bl && bl.tipo === 'nome';             // stesso nome e cognome di uno in blacklist, ma telefono e mail diversi: si registra, con un avviso
+
   // chi è già nel backstage e chiede la pista: prima gli si chiede se vuole rinunciare alla prenotazione
   let rinunciaBk = null;
   if (!perProssima) {
@@ -235,11 +251,12 @@ function iscrivi_(r) {
   riga[C.prossime_serate] = r.prossime === true || perProssima ? 'sì' : 'no';
   riga[C.stato] = 'in lista';
   if (eta < SERATA.etaMinima) riga[C.note] = 'meno di ' + SERATA.etaMinima + ' anni (' + eta + ')';
+  if (omonimo) riga[C.note] = aggiungiNota_(riga[C.note], 'stesso nome di una persona in blacklist (' + bl.nome + ' ' + bl.cognome + '): controlla che non sia lei');
   if (perProssima) riga[C.note] = aggiungiNota_(riga[C.note], 'iscritto per la prossima serata (dal sito, "vuoi esserci la prossima volta?")');
   sh.appendRow(riga);
   accodaDoppioni_('lista', nome, cognome, telefono, email);
   accoda_('lista', (nome + ' ' + cognome).toLowerCase() + ', ' + eta + ' anni' + (eta < SERATA.etaMinima ? ' (meno di ' + SERATA.etaMinima + ')' : ''),
-    'in lista in tutto: ' + (righe.filter((x) => (x[C.nome] || x[C.cognome]) && x[C.stato] !== 'escluso').length + 1) + '\n' + contiPista_(righe));   // come la regia: senza gli esclusi
+    (omonimo ? '⚠️ stesso nome di una persona in blacklist: controlla\n' : '') + 'in lista in tutto: ' + (righe.filter((x) => (x[C.nome] || x[C.cognome]) && x[C.stato] !== 'escluso').length + 1) + '\n' + contiPista_(righe));   // come la regia: senza gli esclusi
   return { ok: true };
 }
 
@@ -546,6 +563,8 @@ function onOpen() {
     .addItem('SMS Brevo: manda il pass ai backstage confermati', 'mandaSmsBackstageMancanti')
     .addItem('SMS Brevo: stato e crediti', 'statoSms')
     .addItem('SMS Brevo: spegni', 'spegniSms')
+    .addItem('Blacklist: apri la scheda', 'blacklistApri')
+    .addItem('Blacklist: aggiungi gli esclusi di adesso', 'blacklistImporta')
     .addItem('Collega Telegram', 'collegaTelegram')
     .addItem('Telegram: manda una prova', 'provaTelegram')
     .addItem('Scollega Telegram', 'scollegaTelegram')
@@ -1310,8 +1329,8 @@ function notifica_(oggetto, testo) {                     // true se è partita
 }
 
 // Riepiloghi: una mail ogni 10 iscritti in lista, ogni 5 prenotazioni backstage, ogni 5 staff registrati.
-const OGNI = { lista: 10, backstage: 5, staff: 5, capodanno: 3 };
-const TITOLO_RIEPILOGO = { lista: 'nuovi in lista', backstage: 'nuove prenotazioni backstage', staff: 'nuovi staff registrati', capodanno: 'richieste per capodanno' };
+const OGNI = { lista: 10, backstage: 5, staff: 5, capodanno: 3, blacklist: 1 };
+const TITOLO_RIEPILOGO = { lista: 'nuovi in lista', backstage: 'nuove prenotazioni backstage', staff: 'nuovi staff registrati', capodanno: 'richieste per capodanno', blacklist: 'tentativi di iscrizione dalla blacklist' };
 function accoda_(tipo, riga, totale) { dopo_(() => accodaOra_(tipo, riga, totale)); }
 
 function accodaOra_(tipo, riga, totale) {
@@ -1348,7 +1367,7 @@ function mandaRiepiloghiOra() {
 
 // ---------------------------------------------------------------- Telegram
 // Le notifiche arrivano su Telegram, una per persona, in tempo reale. Il codice del bot non sta nel codice: lo salva "Collega Telegram".
-const TG_TITOLO = { lista: '🆕 in lista: ', backstage: '🍾 backstage: ', staff: '🛠️ staff registrato: ', capodanno: '🎆 capodanno, richiesta: ' };
+const TG_TITOLO = { lista: '🆕 in lista: ', backstage: '🍾 backstage: ', staff: '🛠️ staff registrato: ', capodanno: '🎆 capodanno, richiesta: ', blacklist: '🚫 blacklist, ha provato a iscriversi: ' };
 function telegramAttivo_() {
   const p = PropertiesService.getScriptProperties();
   return !!(p.getProperty('TG_TOKEN') && p.getProperty('TG_CHAT')) && p.getProperty('NOTIFICHE') !== 'no';
@@ -2172,6 +2191,16 @@ function prenotaBackstage_(r) {
   const cifre = (v) => String(v || '').replace(/\D/g, '').replace(/^39(?=3\d{8,9}$)/, '');
   const stessa = righe.find((x) => cifre(x[CB.telefono]) === cifre(telefono) && x[CB.stato] !== 'annullato');
   if (stessa) return { ok: true, gia: true };
+  const bl = cercaBlacklist_(nome, cognome, telefono, '');
+  if (bl && bl.tipo === 'telefono') {                    // in blacklist: si salva come "annullato" (non occupa posto, non compare in regia), la persona non lo sa
+    const rb = new Array(COL_BK.length).fill('');
+    rb[CB.nome] = nome; rb[CB.cognome] = cognome; rb[CB.nascita] = "'" + nascita; rb[CB.telefono] = "'" + telefono;
+    rb[CB.stato] = 'annullato'; rb[CB.note] = 'blacklist (telefono già in blacklist)'; rb[CB.creato] = new Date();
+    rb[CB.id] = "'b" + Utilities.getUuid().replace(/-/g, '').slice(0, 7);
+    sh.appendRow(rb);
+    accoda_('blacklist', (nome + ' ' + cognome).toLowerCase() + ' (backstage), ' + eta + ' anni', 'salvata come annullata: non occupa posto e non compare in regia');
+    return { ok: true };
+  }
   if (righe.filter((x) => x[CB.nome] && x[CB.stato] !== 'annullato').length >= POSTI_BACKSTAGE) return { ok: false, errore: 'pieno' };
 
   const riga = new Array(COL_BK.length).fill('');
@@ -2549,6 +2578,85 @@ function confermaDaRegia_(r) {
 // la regia toglie una persona dalla pista (per esempio chi si è iscritto anche al backstage): la riga resta nel foglio con stato "escluso"
 // e la nota dice com'era, così "annulla" (o tu a mano dal foglio) la rimette a posto. chi è già entrato non si tocca.
 const NOTA_ELIMINATO = 'eliminato dalla regia, era: ';
+// ---------------------------------------------------------------- blacklist
+// chi viene eliminato dalla regia finisce qui e resta qui anche dopo "FINE SERATA": se si iscrive di nuovo,
+// la richiesta si salva come "escluso" (non si vede in regia, non si invita). puoi aggiungere o togliere righe anche a mano nella scheda.
+const FOGLIO_BLACKLIST = 'blacklist';
+const COL_BL = ['aggiunto', 'nome', 'cognome', 'telefono', 'email', 'motivo'];
+function foglioBlacklist_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(FOGLIO_BLACKLIST);
+  if (!sh) {
+    sh = ss.insertSheet(FOGLIO_BLACKLIST);
+    sh.getRange(1, 1, 1, COL_BL.length).setValues([COL_BL]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    sh.getRange(2, 1, sh.getMaxRows() - 1, 1).setNumberFormat('dd/mm/yyyy');
+    sh.getRange(2, COL_BL.indexOf('telefono') + 1, sh.getMaxRows() - 1, 1).setNumberFormat('@');
+  }
+  return sh;
+}
+function chiaveBl_() {
+  const n = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+  const cifre = (v) => String(v || '').replace(/\D/g, '').replace(/^39(?=3\d{8,9}$)/, '');
+  return { n, cifre };
+}
+function righeBl_() {
+  const sh = foglioBlacklist_();
+  const k = sh.getLastRow() - 1;
+  return k > 0 ? sh.getRange(2, 1, k, COL_BL.length).getValues() : [];
+}
+// telefono o mail uguali: è la stessa persona. solo nome e cognome uguali: può essere un omonimo (tipo 'nome')
+function cercaBlacklist_(nome, cognome, telefono, email) {
+  const { n, cifre } = chiaveBl_();
+  const tel = cifre(telefono), mail = String(email || '').trim().toLowerCase();
+  let omonimo = null;
+  for (const x of righeBl_()) {
+    const xt = cifre(x[COL_BL.indexOf('telefono')]), xm = String(x[COL_BL.indexOf('email')] || '').trim().toLowerCase();
+    if (tel.length >= 8 && xt && xt === tel) return { tipo: 'telefono', nome: x[1], cognome: x[2] };
+    if (mail && xm && xm === mail) return { tipo: 'email', nome: x[1], cognome: x[2] };
+    if (!omonimo && n(nome) && n(cognome) && n(x[1]) === n(nome) && n(x[2]) === n(cognome)) omonimo = { tipo: 'nome', nome: x[1], cognome: x[2] };
+  }
+  return omonimo;
+}
+function blacklistAggiungi_(nome, cognome, telefono, email, motivo) {
+  const { cifre } = chiaveBl_();
+  const tel = cifre(telefono), mail = String(email || '').trim().toLowerCase();
+  if (!tel && !mail) return false;                        // senza telefono né mail non c'è modo di riconoscerla
+  const esiste = righeBl_().some((x) => (tel && cifre(x[3]) === tel) || (mail && String(x[4] || '').trim().toLowerCase() === mail));
+  if (esiste) return false;
+  const t = normalizzaTelefono_(telefono);
+  foglioBlacklist_().appendRow([new Date(), nome, cognome, t ? "'" + t : '', mail, motivo || '']);
+  return true;
+}
+// tolta dalla blacklist solo se c'era finita perché eliminata dalla regia (le righe messe a mano restano)
+function blacklistRimuovi_(telefono, email) {
+  const { cifre } = chiaveBl_();
+  const tel = cifre(telefono), mail = String(email || '').trim().toLowerCase();
+  const sh = foglioBlacklist_(), righe = righeBl_();
+  for (let i = righe.length - 1; i >= 0; i--) {
+    const x = righe[i];
+    if (String(x[5]).indexOf('eliminato dalla regia') === 0 && ((tel && cifre(x[3]) === tel) || (mail && String(x[4] || '').trim().toLowerCase() === mail))) sh.deleteRow(i + 2);
+  }
+}
+function blacklistApri() {
+  const sh = foglioBlacklist_();
+  SpreadsheetApp.getActive().setActiveSheet(sh);
+  SpreadsheetApp.getUi().alert('Scheda "' + FOGLIO_BLACKLIST + '": ci finisce chi elimini dalla regia (resta anche dopo FINE SERATA). Puoi aggiungere righe a mano (basta il telefono o la mail) o cancellarle per togliere qualcuno.');
+}
+// una volta sola: mette in blacklist chi hai già eliminato in questa serata (prima di questo codice non finiva in blacklist)
+function blacklistImporta() {
+  const ui = SpreadsheetApp.getUi();
+  const righe = dati_(foglio_()).filter((x) => x[C.stato] === 'escluso' && String(x[C.note] || '').indexOf('blacklist') !== 0);
+  let nuovi = 0, senza = 0;
+  righe.forEach((x) => {
+    const tel = String(x[C.telefono] || '').replace(/\D/g, ''), mail = String(x[C.email] || '').trim();
+    if (!tel && !mail) { senza++; return; }
+    if (blacklistAggiungi_(x[C.nome], x[C.cognome], x[C.telefono], x[C.email], 'eliminato dalla regia (importato)')) nuovi++;
+  });
+  ui.alert('Esclusi trovati nel foglio: ' + righe.length + '.\nAggiunti alla blacklist: ' + nuovi + '.\nGià presenti: ' + (righe.length - nuovi - senza) + '.' +
+    (senza ? '\nSenza telefono né mail (non si possono riconoscere): ' + senza + '.' : ''));
+}
+
 function escludiDaRegia_(r) {
   const sh = foglio_(), righe = dati_(sh);
   const i = String(r.id || '').trim() ? righe.findIndex((x) => String(x[C.id]) === String(r.id)) : -1;
@@ -2562,12 +2670,14 @@ function escludiDaRegia_(r) {
     if (x[C.stato] !== 'escluso' || STATI.indexOf(era) < 0 || era === 'escluso') return { ok: false, errore: 'stato', stato: x[C.stato] };
     if (era === 'confermato' && righe.filter((y) => y[C.stato] === 'confermato' || y[C.stato] === 'entrato').length >= SERATA.confermeMax) return { ok: false, errore: 'pieno' };
     scrivi_(t, { stato: era, note: senza });
+    try { blacklistRimuovi_(x[C.telefono], x[C.email]); } catch (err) { console.error('blacklist', err); }   // se lo ripristini, esce anche dalla blacklist
     return { ok: true, eliminato: false, stato: era, id: String(x[C.id]) };
   }
   if (x[C.stato] === 'escluso') return { ok: true, eliminato: true, stato: 'escluso', id: String(x[C.id]) };
   if (['in lista', 'da invitare', 'invitato', 'confermato'].indexOf(x[C.stato]) < 0) return { ok: false, errore: 'stato', stato: x[C.stato] };
   const era = x[C.stato];
   scrivi_(t, { stato: 'escluso', note: aggiungiNota_(senza, NOTA_ELIMINATO + era) });
+  try { blacklistAggiungi_(x[C.nome], x[C.cognome], x[C.telefono], x[C.email], 'eliminato dalla regia'); } catch (err) { console.error('blacklist', err); }
   return { ok: true, eliminato: true, stato: 'escluso', era, id: String(x[C.id]) };
 }
 
@@ -2607,6 +2717,8 @@ function aggiungiDaRegia_(r) {
     const gia = righe.find((x) => x[C.stato] !== 'escluso' && ((n(x[C.nome]) === n(nome) && n(x[C.cognome]) === n(cognome)) ||
       (telefono && cifre(x[C.telefono]) && cifre(x[C.telefono]) === cifre(telefono)) || (email && String(x[C.email]).toLowerCase() === email)));
     if (gia) return { ok: false, errore: 'esiste', nome: gia[C.nome] + ' ' + gia[C.cognome], stato: gia[C.stato] };
+    const bl = cercaBlacklist_(nome, cognome, telefono, email);      // eliminato in passato: lo aggiungi solo se confermi
+    if (bl) return { ok: false, errore: 'blacklist', nome: nome + ' ' + cognome };
   }
   // l'organizzatore sa già che viene: l'ospite aggiunto a mano è subito CONFERMATO, con il suo codice QR pronto (niente invito da accettare)
   const confermati = righe.filter((y) => y[C.stato] === 'confermato' || y[C.stato] === 'entrato').length;

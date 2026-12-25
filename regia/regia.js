@@ -645,6 +645,7 @@
     const dati = bk ? { op: 'aggiungibk', nome: v('nome'), cognome: v('cognome'), telefono: v('telefono') } : staff ? { op: 'aggiungistaff', nome: v('nome'), cognome: v('cognome'), telefono: v('telefono') } : { op: 'aggiungilista', nome: v('nome'), cognome: v('cognome'), telefono: v('telefono'), eta: v('eta'), email: v('email') };
     let r = await api(dati);
     if (r && r.errore === 'esiste' && confirm(r.nome + ' è già nel foglio (' + r.stato + '). lo aggiungo lo stesso?')) r = await api(Object.assign({ forza: true }, dati));
+    if (r && r.errore === 'blacklist' && confirm(r.nome + ' è in blacklist (era stato eliminato). lo aggiungo lo stesso?')) r = await api(Object.assign({ forza: true }, dati));
     salvandoPiu = false; $('invia-piu').disabled = false; metti('invia-piu', 'aggiungi');
     if (r && r.ok && r.aggiunto) {
       const p = r.persona; aggiunti.add(p.id); ultimoAggiunto = p.id;
