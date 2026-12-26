@@ -167,12 +167,13 @@
   (function () {
     var FINE = Date.parse('2026-12-25T00:00:00+01:00');
     function soldOut() {
+      var bk = document.querySelector('a[href="backstage/"]'); if (bk) bk.remove();
       var bl = document.getElementById('b-lista');
       var c = document.getElementById('conto'); if (c) c.remove();
       if (!bl) return;
       var n = document.createElement('div'); n.style.textAlign = 'center'; n.style.margin = '.4rem 0 .2rem';
       n.innerHTML = '<div style="font-size:clamp(3rem,15vw,4.2rem);font-weight:800;line-height:1;color:#ff2634;letter-spacing:.01em;text-shadow:0 0 10px rgba(255,38,52,.85),0 0 30px rgba(255,20,36,.6),0 0 60px rgba(255,20,36,.35)">sold out</div>' +
-        '<p class="quando" style="margin:.7rem 0 0">lista chiusa. resta aperto solo il backstage. 😈</p>';
+        '<p class="quando" style="margin:.7rem 0 0">lista e backstage chiusi. 😈</p>';
       bl.parentNode.replaceChild(n, bl);
     }
     if (Date.now() >= FINE) return soldOut();

@@ -66,7 +66,7 @@
   }
 
   // fuori dalle serate il backstage è chiuso: chi apre la pagina (senza un pass) lo legge. alla prossima serata si mette true (e lo stesso nel foglio: SERATA.backstageAperto)
-  const BACKSTAGE_APERTO = true;
+  const BACKSTAGE_APERTO = false;
   if (!t && !BACKSTAGE_APERTO) esito('backstage.', 'il backstage riapre con la prossima serata. 😈');
 
   const sbagliato = (campo, msg) => {
