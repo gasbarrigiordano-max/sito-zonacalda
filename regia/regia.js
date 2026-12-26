@@ -37,6 +37,7 @@
     metti('l-tot', L.totale + ' registrati');
     metti('l-entrati', L.entrato); metti('l-attesi', L.confermato); metti('l-invitati', L.invitato);
     metti('l-inlista', L['in lista']); metti('l-dainvitare', L['da invitare']); metti('l-no', L.rifiutato + L.scaduto);
+    metti('bl-tot', r.blacklist ? r.blacklist.totale : 0);
     const G = r.generi, gen = (id, o) => metti(id, o ? testoGeneri(o.m, o.f, o.i) : '');
     if (G && G.lista) { gen('gl-entrati', G.lista.entrato); gen('gl-attesi', G.lista.confermato); gen('gl-invitati', G.lista.invitato); gen('gl-inlista', G.lista['in lista']); gen('gl-dainvitare', G.lista['da invitare']); }
     if (G && G.backstage) { gen('gb-entrati', G.backstage.entrato); gen('gb-attesi', G.backstage.confermato); gen('gb-richieste', G.backstage.richiesta); }
@@ -261,7 +262,7 @@
     mostraTutti();
     $('lista-nomi').innerHTML = righe.length ? righe.map((x) => {
       const info = [x.eta !== null && x.eta !== undefined ? x.eta + ' anni' : '', x.ora ? 'entrato ' + x.ora : '',
-        tipoNomi === 'genere' || /,/.test($('nomi-titolo').dataset.stati || '') ? x.stato : '', x.pagato ? '✓ pagato' : '',
+        tipoNomi === 'genere' || tipoNomi === 'blacklist' || /,/.test($('nomi-titolo').dataset.stati || '') ? x.stato : '', x.pagato ? '✓ pagato' : '',
         ordine === 'cron' && tipoNomi === 'lista' ? x.quando : ''].filter(Boolean).join(' · ');
       const t = x.tel ? ` <a href="tel:${esc(x.tel.replace(/[^\d+]/g, ''))}">${esc(x.tel)}</a>` : '';
       return `<li${x.id && x.id === ultimoAggiunto ? ' class="nuovo"' : ''}><b>${esc(maiuscole(x.nome))}</b><small>${esc(info)}</small>${t}${tipoNomi === 'backstage' ? azioneBk(x) : tipoNomi === 'lista' ? azioneLista(x) : tipoNomi === 'staff' ? azioneStaff(x) : tipoNomi === 'genere' && gNomi === '' ? `<span class="sesso"><button class="spunta az-sesso" data-az="sesso" data-g="m" data-nome="${esc(x.nome)}">uomo</button><button class="spunta az-sesso" data-az="sesso" data-g="f" data-nome="${esc(x.nome)}">donna</button></span>` : ''}</li>`;
