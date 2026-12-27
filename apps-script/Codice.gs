@@ -157,7 +157,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-30j';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-30k';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -420,10 +420,11 @@ function portaLavoro_(r) {
   }
   if (r.op === 'elenco') {
     // tutti gli invitati, per cercarli sul telefono della porta senza aspettare il foglio
+    const st = datiStaff_(), bk = datiBk_();               // una lettura per scheda, poi si riusano anche per i conteggi
     const persone = righe.filter((x) => x[C.token]).map((x) => Object.assign(scheda_(x), { token: String(x[C.token]) }))
-      .concat(datiStaff_().filter((x) => x[CS.token] && x[CS.stato] !== 'abilitato').map((x) => Object.assign(schedaStaff_(x), { token: String(x[CS.token]) })))
-      .concat(datiBk_().filter((x) => x[CB.token] && x[CB.stato] !== 'richiesta').map((x) => Object.assign(schedaBk_(x), { token: String(x[CB.token]) })));
-    return { ok: true, persone, conteggi: conteggi_(righe, staff) };
+      .concat(st.filter((x) => x[CS.token] && x[CS.stato] !== 'abilitato').map((x) => Object.assign(schedaStaff_(x), { token: String(x[CS.token]) })))
+      .concat(bk.filter((x) => x[CB.token] && x[CB.stato] !== 'richiesta').map((x) => Object.assign(schedaBk_(x), { token: String(x[CB.token]) })));
+    return { ok: true, persone, conteggi: conteggi_(righe, staff, bk, st) };
   }
   if (r.op === 'qr') {
     const x = righe.find((y) => y[C.token] && String(y[C.token]) === String(r.token || ''));
@@ -508,12 +509,13 @@ function schedaBk_(x) {
   };
 }
 
-function conteggi_(righe, staffAMano) {
+function conteggi_(righe, staffAMano, bk, st) {
+  bk = bk || datiBk_(); st = st || datiStaff_();         // ogni scheda del foglio si legge una volta sola (prima 2 volte: la porta era lenta)
   const n = (s) => righe.filter((x) => x[C.stato] === s).length;
-  const ospiti = n('entrato') + datiBk_().filter((x) => x[CB.stato] === 'entrato').length;   // il backstage conta come ospite
-  const staff = staffAMano + datiStaff_().filter((x) => x[CS.stato] === 'entrato').length;   // + chi è entrato col pass
+  const ospiti = n('entrato') + bk.filter((x) => x[CB.stato] === 'entrato').length;   // il backstage conta come ospite
+  const staff = staffAMano + st.filter((x) => x[CS.stato] === 'entrato').length;   // + chi è entrato col pass
   // attesi: chi ha l'ingresso ma non è ancora entrato, in tutto: pista confermata + backstage confermato + staff registrato
-  const attesi = n('confermato') + datiBk_().filter((x) => x[CB.stato] === 'confermato').length + datiStaff_().filter((x) => x[CS.stato] === 'registrato').length;
+  const attesi = n('confermato') + bk.filter((x) => x[CB.stato] === 'confermato').length + st.filter((x) => x[CS.stato] === 'registrato').length;
   return { ospiti, staff, dentro: ospiti + staff, capienza: SERATA.capienza, attesi, garantitoFino: SERATA.garantitoFino };
 }
 

@@ -145,6 +145,18 @@
 
   // ------------------------------------------------ accesso
   const entra = async () => {
+    // elenco già salvato su questo telefono per lo stesso PIN: si apre subito e l'elenco si aggiorna dal foglio in sottofondo
+    // (prima si aspettava il foglio, anche qualche secondo, con la coda all'ingresso)
+    {
+      const m = mem.leggi('zc-porta-elenco');
+      if (m && m.h && Array.isArray(m.persone) && Date.now() - m.quando < 24 * 3600e3 && m.h === await impronta(pin)) {
+        caricaElenco(m.persone); conteggi(m.conteggi);
+        mem.scrivi('zc-porta-accesso', { pin, scade: Date.now() + ORE_ACCESSO * 3600e3 });
+        await lavora();
+        aggiorna();
+        return true;
+      }
+    }
     let r = await aggiorna();
     if (!r.ok && r.errore === 'rete') {              // niente rete: si parte con l'ultimo elenco salvato su questo telefono
       const m = mem.leggi('zc-porta-elenco');
