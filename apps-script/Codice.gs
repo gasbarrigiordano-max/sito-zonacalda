@@ -157,7 +157,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-30k';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-30l';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
@@ -2382,6 +2382,7 @@ function regiaLavoro_(r, props) {
   if (r.op === 'invitalista') return invitaDaRegia_(r);
   if (r.op === 'invitatutti') return invitaTuttiDaRegia_();
   if (r.op === 'escludilista') return escludiDaRegia_(r);
+  if (r.op === 'entraregia') return entraDaRegia_(r);
   if (r.op === 'impostagenere') return impostaGenere_(r);
   if (r.op === 'sceglilista') return scegliDaRegia_(r);
   if (r.op === 'aggiungilista') return aggiungiDaRegia_(r);
@@ -2576,6 +2577,45 @@ function confermaDaRegia_(r) {
   } else if (x[C.stato] !== 'confermato' && x[C.stato] !== 'entrato') return { ok: false, errore: 'stato', stato: x[C.stato] };
   return { ok: true, stato: x[C.stato], id: String(x[C.id]),
     sms: { tel: normalizzaTelefono_(String(x[C.telefono] || '').replace(/^'/, '')), testo: testoSms_('confermato', x) } };
+}
+
+// la regia segna a mano che una persona è entrata (pista o backstage), o toglie il segno se è stato un errore.
+// a differenza della porta non controlla la capienza: è un fatto già successo. le porte si aggiornano da sole entro 20 secondi.
+function entraDaRegia_(r) {
+  const annulla = r.annulla === true;
+  const ora = (d) => Utilities.formatDate(new Date(d), 'Europe/Rome', 'HH:mm');
+  if (r.tipo === 'backstage') {
+    const sh = foglioBk_();
+    if (!sh) return { ok: false, errore: 'non_attivo' };
+    const righe = datiBk_();
+    const i = String(r.id || '').trim() ? righe.findIndex((y) => String(y[CB.id]) === String(r.id)) : -1;
+    if (i < 0) return { ok: false, errore: 'persona' };
+    const x = righe[i];
+    if (annulla) {
+      if (x[CB.stato] !== 'entrato') return { ok: false, errore: 'stato', stato: x[CB.stato] };
+      scriviBk_(sh, i, { stato: 'confermato', entrato_il: '' }, x);
+      return { ok: true, entrato: false, id: String(x[CB.id]) };
+    }
+    if (x[CB.stato] === 'entrato') return { ok: true, entrato: true, gia: true, id: String(x[CB.id]), ora: x[CB.entrato_il] ? ora(x[CB.entrato_il]) : '' };
+    if (x[CB.stato] !== 'confermato') return { ok: false, errore: 'stato', stato: x[CB.stato] };
+    scriviBk_(sh, i, { stato: 'entrato', entrato_il: new Date() }, x);
+    segnaNovita_(x[CB.id]);
+    return { ok: true, entrato: true, id: String(x[CB.id]), ora: ora(x[CB.entrato_il]) };
+  }
+  const sh = foglio_(), righe = dati_(sh);
+  const i = String(r.id || '').trim() ? righe.findIndex((y) => String(y[C.id]) === String(r.id)) : -1;
+  if (i < 0) return { ok: false, errore: 'persona' };
+  const x = righe[i], t = { sh, n: i + 2, riga: x };
+  if (annulla) {
+    if (x[C.stato] !== 'entrato') return { ok: false, errore: 'stato', stato: x[C.stato] };
+    scrivi_(t, { stato: 'confermato', entrato_il: '' });
+    return { ok: true, entrato: false, id: String(x[C.id]) };
+  }
+  if (x[C.stato] === 'entrato') return { ok: true, entrato: true, gia: true, id: String(x[C.id]), ora: x[C.entrato_il] ? ora(x[C.entrato_il]) : '' };
+  if (x[C.stato] !== 'confermato') return { ok: false, errore: 'stato', stato: x[C.stato] };
+  scrivi_(t, { stato: 'entrato', entrato_il: new Date() });
+  segnaNovita_(x[C.id]);
+  return { ok: true, entrato: true, id: String(x[C.id]), ora: ora(x[C.entrato_il]) };
 }
 
 // la regia toglie una persona dalla pista (per esempio chi si è iscritto anche al backstage): la riga resta nel foglio con stato "escluso"

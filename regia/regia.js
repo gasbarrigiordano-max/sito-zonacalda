@@ -270,7 +270,7 @@
   };
   // backstage: dall'elenco si conferma e poi si manda l'SMS con il pass d'oro
   let mostrati = null, chiediNome = '', timerNome = 0;
-  const azioneBk = (x) => {
+  const azioneBk1 = (x) => {
     if (!x.id) return '';
     if (x.stato === 'richiesta') {
       return chiediNome === x.id ? `<button class="spunta chiedi az-bk" data-id="${esc(x.id)}" data-az="conferma" data-ok="1">confermi? ok</button>`
@@ -283,6 +283,24 @@
     if (x.sms.mandato) return `<span class="due">${qr}<span class="sms fatto">✓ mandato</span></span>`;
     return `<span class="due">${qr}${x.sms.tel ? dueInvii('az-bk', `data-id="${esc(x.id)}" data-az="sms"`, x.sms.tel, x.sms.testo, { tipo: 'backstage', id: x.id }) : ''}</span>`;
   };
+  // entrata segnata a mano dalla regia (pista e backstage): "entrato" nei confermati da entrare, "annulla" se è stato un errore
+  const entrati = new Map();                              // id → { s: 'attesa' | 'fatto', ora }
+  const unisciDue = (a, b) => '<span class="due">' + a + String(b).replace(/^<span class="due">([\s\S]*)<\/span>$/, '$1') + '</span>';
+  const tastoEntrata = (x, tipo) => {
+    const e = entrati.get(x.id);
+    if (e && e.s === 'attesa') return '<button class="spunta chiedi" disabled>salvo…</button>';
+    if (e && e.s === 'fatto') return `<span class="due"><span class="sms fatto">✓ entrato${e.ora ? ' ' + esc(e.ora) : ''}</span><button class="spunta az-en" data-id="${esc(x.id)}" data-tipo="${tipo}" data-az="annulla">annulla</button></span>`;
+    return `<button class="spunta conferma az-en" data-id="${esc(x.id)}" data-tipo="${tipo}" data-az="entra">entrato</button>`;
+  };
+  const conEntrata = (x, tipo, base) => {
+    if (!x.id) return base;
+    const st = $('nomi-titolo').dataset.stati;
+    if (entrati.has(x.id)) return tastoEntrata(x, tipo);                                  // appena segnato: resta il segno e l'annulla
+    if (x.stato === 'confermato' && st === 'confermato') return unisciDue(tastoEntrata(x, tipo), base);
+    if (x.stato === 'entrato' && st === 'entrato') return unisciDue(`<button class="spunta az-en" data-id="${esc(x.id)}" data-tipo="${tipo}" data-az="annulla">non è entrato</button>`, base);
+    return base;
+  };
+  const azioneBk = (x) => conEntrata(x, 'backstage', azioneBk1(x));
   // staff: il QR del pass di chi si è registrato (il link viene dall'elenco invii)
   let inviiStaff = new Map();
   const chiaveNome = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -329,7 +347,7 @@
   const eliminati = new Map();                            // id → 'attesa' | 'fatto'
   let chiediElimina = '', timerElimina = 0;
   const SI_ELIMINA = ['in lista', 'invitato', 'confermato'];
-  const azioneLista = (x) => {
+  const azioneLista1 = (x) => {
     if (!x.id) return '';
     const e = eliminati.get(x.id);
     if (e === 'attesa') return '<button class="spunta chiedi" disabled>salvo…</button>';
@@ -340,6 +358,7 @@
       : `<button class="spunta elimina az-el" data-id="${esc(x.id)}" data-az="elimina">elimina</button>`;
     return `<span class="due">${el}${principale}</span>`;
   };
+  const azioneLista = (x) => (eliminati.has(x.id) ? azioneLista1(x) : conEntrata(x, 'lista', azioneLista1(x)));
   // incerti dentro un elenco (confermati, invitati, da invitare...): "assegna" apre l'elenco dei nomi, un tocco e vale uomo o donna per sempre
   $('assegna-qui').addEventListener('click', () => { pannelloAperto = !pannelloAperto; disegnaNomi(); });
   $('pannello-assegna').addEventListener('click', async (e) => {
@@ -381,6 +400,22 @@
       if (annulla) eliminati.set(id, 'fatto'); else eliminati.delete(id);
       alert(r.ok ? 'serve il codice del foglio nuovo (tg-14).' : r.errore === 'pieno' ? 'non rimesso: la lista dei confermati è piena.'
         : r.errore === 'stato' || r.errore === 'persona' ? 'non fatto: ' + spiega(r, id) + '. ricarica l\'elenco.' : 'non salvato: il foglio non ha risposto (o la rete è caduta). riprova.');
+    }
+    disegnaNomi();
+  });
+  $('lista-nomi').addEventListener('click', async (e) => {
+    const b = e.target.closest('.az-en');
+    if (!b) return;
+    const id = b.dataset.id, tipo = b.dataset.tipo, annulla = b.dataset.az === 'annulla';
+    const prima = entrati.get(id);
+    entrati.set(id, { s: 'attesa' }); disegnaNomi();
+    const r = await api({ op: 'entraregia', tipo, id, annulla });
+    if (r.ok && typeof r.entrato === 'boolean') {
+      if (r.entrato) entrati.set(id, { s: 'fatto', ora: r.ora || '' }); else entrati.delete(id);
+      vecchio('invii'); vecchiaLista(); vecchio('backstage', 'nomi-bk', 'nomi-backstage-confermato', 'nomi-backstage-entrato'); aggiorna();
+    } else {
+      if (prima) entrati.set(id, prima); else entrati.delete(id);
+      alert(r.ok ? 'serve il codice del foglio nuovo (serata-30l).' : r.errore === 'stato' || r.errore === 'persona' ? 'non fatto: ' + spiega(r, id) + '. ricarica l\'elenco.' : 'non salvato: il foglio non ha risposto (o la rete è caduta). riprova.');
     }
     disegnaNomi();
   });
@@ -747,7 +782,7 @@
     if (r.ok) {
       if (tipoNomi === el.dataset.tipo && $('nomi-titolo').dataset.stati === (el.dataset.stati || '')) {
         const stati = (el.dataset.stati || '').split(',');
-        const tenuti = nomi.filter((x) => x.id && (fattiLista.has(x.id) || eliminati.has(x.id) || aggiunti.has(x.id) || !stati.includes(x.stato)) && !r.persone.some((y) => y.id === x.id));   // chi hai appena confermato resta finché non esci
+        const tenuti = nomi.filter((x) => x.id && (fattiLista.has(x.id) || eliminati.has(x.id) || entrati.has(x.id) || aggiunti.has(x.id) || !stati.includes(x.stato)) && !r.persone.some((y) => y.id === x.id));   // chi hai appena confermato resta finché non esci
         nomi = r.persone.concat(tenuti).sort((a, z) => String(a.nome).localeCompare(String(z.nome), 'it')); disegnaNomi();
       }
     } else if (!g) $('lista-nomi').innerHTML = '<li>il foglio non ha risposto. riprova.</li>';
@@ -758,7 +793,7 @@
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); apriNomi(el); } });
   });
   $('q-nomi').addEventListener('input', disegnaNomi);
-  $('chiudi-nomi').addEventListener('click', () => { fattiLista.clear(); eliminati.clear(); aggiunti.clear(); ultimoAggiunto = ''; $('vista-nomi').hidden = true; $('pannello').hidden = false; aggiorna(); });
+  $('chiudi-nomi').addEventListener('click', () => { fattiLista.clear(); eliminati.clear(); entrati.clear(); aggiunti.clear(); ultimoAggiunto = ''; $('vista-nomi').hidden = true; $('pannello').hidden = false; aggiorna(); });
 
   const entra = async () => {
     const r = await aggiorna();
