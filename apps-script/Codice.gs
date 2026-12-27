@@ -15,9 +15,9 @@ const SERATA = {
   chiusuraLista: '2026-12-25T00:00:00+01:00',  // da qui la lista pista si chiude da sola e il backstage passa a etaBackstage
   backstageAperto: false,             // fuori dalle serate le prenotazioni dalla pagina /backstage sono chiuse: alla prossima serata metti true
   etaBackstage: 23,                  // età minima del backstage dopo la chiusura della lista (per questa serata resta 23)
-  capienza: 550,                     // totale, staff compreso
+  capienza: 9999,                    // totale, staff compreso. TEST senza limiti: dopo il test rimetti 550
   staffPrevisto: 20,
-  confermeMax: 500,                  // oltre questo numero: "posti finiti."
+  confermeMax: 9999,                 // oltre questo numero: "posti finiti.". TEST senza limiti: dopo il test rimetti 500
   // gli inviti NON scadono: si possono accettare fino alla serata. niente date di scadenza, né nel foglio né nei messaggi.
   garantitoFino: '2026-12-27T00:30:00+01:00',
   sito: 'https://zonacaldaclubuse.it/',
@@ -94,7 +94,7 @@ const CS = Object.fromEntries(COL_STAFF.map((n, i) => [n, i]));
 
 // backstage: si prenota dalla pagina /backstage; l'organizzatore mette "confermato" e manda il pass d'oro (si paga in struttura)
 const FOGLIO_BACKSTAGE = 'backstage';
-const POSTI_BACKSTAGE = 60;                                  // posti del backstage: 60, fissi per tutte le serate
+const POSTI_BACKSTAGE = 9999;                                // TEST senza limiti: dopo il test rimetti 60 (posti del backstage, fissi per tutte le serate)
 const COL_BK = ['nome', 'cognome', 'nascita', 'stato', 'pagato', 'telefono', 'note', 'creato', 'confermato_il', 'entrato_il', 'wa_inviato', 'id', 'token'];
 const STATI_BK = ['richiesta', 'confermato', 'entrato', 'annullato'];
 const CB = Object.fromEntries(COL_BK.map((n, i) => [n, i]));
@@ -157,7 +157,7 @@ let DOPO_ = null;                                         // lavori lenti da far
 let SOLO_LETTURA_ = false, DA_COMPLETARE_ = false;
 function dopo_(fn) { if (DOPO_) DOPO_.push(fn); else fn(); }
 
-const VERSIONE = 'serata-30i';                 // si legge aprendo l'indirizzo /exec nel browser
+const VERSIONE = 'serata-30j';                 // si legge aprendo l'indirizzo /exec nel browser
 
 function doGet() {
   return out_({ ok: true, servizio: 'zonacalda', versione: VERSIONE });
