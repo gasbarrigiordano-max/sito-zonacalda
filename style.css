@@ -152,6 +152,7 @@ footer {
 .tel span { color: var(--testo); font-size: 1rem; letter-spacing: .06em; }
 .tel:hover span, .tel:focus-visible span { color: var(--rosso); }
 footer p { margin: 0; }
+footer .privato { max-width: 26rem; margin: 0 auto 1rem; color: var(--tenue); font-size: .72rem; line-height: 1.5; }
 
 .ig-piede { display: inline-block; min-height: 0; margin: 0 0 .9rem; padding: .3rem 0 .1rem; font-size: .95rem; }
 .frase { line-height: 1.2; }
